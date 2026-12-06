@@ -1,0 +1,39 @@
+# HitsCraft
+
+HitsCraft is a browser-based project for custom music cards. The import view reads a JSON file into memory and displays card details grouped by gameset.
+
+## Development
+
+Use Node.js 22.13+ or 24+ and npm. If you use nvm, run `nvm use 22` to select an installed Node.js 22 release.
+
+```sh
+npm ci
+npm run dev
+```
+
+## Import format
+
+The import view shows a complete example JSON file.
+
+The root object has `updated_on` (Unix time in seconds) and a `gamesets` array. Each gameset needs a string `sku` and a `gameset_data` object with string `gameset_name`, string `gameset_language`, and a `cards` array.
+
+Each card needs string fields `CardNumber` and `Spotify`, and a `HitsCraftData` object with string fields `song`, `author`, and `year`. Keep the card number as a string to preserve leading zeroes.
+
+Empty gameset and card arrays are valid. The viewer keeps the order of gamesets and cards from the file.
+
+## Interface language
+
+English interface messages are defined in `src/locales/en.ts`, including messages with values such as file names and card counts. The locale also controls date and number formatting. The HTML document declares English and uses HitsCraft as its title.
+
+## Verification
+
+```sh
+npx playwright install chromium --only-shell
+npm run check
+npm run lint
+npm run format:check
+npm test
+npm run test:e2e
+```
+
+`npm run build` generates the static site in `dist/`. Run `npm run preview` to serve the build locally.
