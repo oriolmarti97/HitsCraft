@@ -1,0 +1,36 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #f5f2fb;
+  background: #141221;
+  color-scheme: dark;
+  --surface: #201c31;
+  --surface-muted: #181527;
+  --border: #3c3653;
+  --muted: #beb6ce;
+  --accent: #d8c6ff;
+  --accent-text: #281745;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
