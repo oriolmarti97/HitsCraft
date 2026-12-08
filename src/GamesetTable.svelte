@@ -1,15 +1,26 @@
 <script lang="ts">
-  import type { Gameset } from './catalog';
+  import type { Card, Gameset } from './catalog';
   import { messages } from './locales/en';
 
-  let { gameset }: { gameset: Gameset } = $props();
+  let {
+    gameset,
+    selectedCards,
+    onSelectionChange,
+  }: {
+    gameset: Gameset;
+    selectedCards: ReadonlySet<Card>;
+    onSelectionChange: (cards: readonly Card[], checked: boolean) => void;
+  } = $props();
   const headingId = $props.id();
+  const selectedCount = $derived(
+    gameset.cards.filter((card) => selectedCards.has(card)).length,
+  );
 </script>
 
 <section class="gameset">
   <header>
     <div>
-      <h2 id={headingId}>{gameset.name}</h2>
+      <h3 id={headingId}>{gameset.name}</h3>
       <dl>
         <div>
           <dt>{messages.gameset.sku}</dt>
@@ -21,7 +32,23 @@
         </div>
       </dl>
     </div>
-    <span class="count">{messages.gameset.count(gameset.cards.length)}</span>
+    <div class="actions">
+      {#if gameset.cards.length > 0}
+        <label class="selection-control">
+          <input
+            type="checkbox"
+            aria-label={messages.selection.collectionLabel(gameset.name)}
+            checked={selectedCount === gameset.cards.length}
+            indeterminate={selectedCount > 0 &&
+              selectedCount < gameset.cards.length}
+            onchange={(event) =>
+              onSelectionChange(gameset.cards, event.currentTarget.checked)}
+          />
+          {messages.selection.collection}
+        </label>
+      {/if}
+      <span class="count">{messages.gameset.count(gameset.cards.length)}</span>
+    </div>
   </header>
 
   {#if gameset.cards.length > 0}
@@ -35,6 +62,9 @@
       <table aria-labelledby={headingId}>
         <thead>
           <tr>
+            <th scope="col" class="selection-cell">
+              {messages.selection.column}
+            </th>
             <th scope="col">{messages.gameset.number}</th>
             <th scope="col">{messages.gameset.song}</th>
             <th scope="col">{messages.gameset.author}</th>
@@ -45,11 +75,23 @@
         <tbody>
           {#each gameset.cards as card (card)}
             <tr>
+              <td class="selection-cell">
+                <input
+                  type="checkbox"
+                  aria-label={messages.selection.cardLabel(
+                    card.song,
+                    card.number,
+                  )}
+                  checked={selectedCards.has(card)}
+                  onchange={(event) =>
+                    onSelectionChange([card], event.currentTarget.checked)}
+                />
+              </td>
               <th scope="row"><code>{card.number}</code></th>
               <td class="song">{card.song}</td>
               <td>{card.author}</td>
-              <td>{card.year}</td>
-              <td><code>{card.spotifyId}</code></td>
+              <td class="single-line">{card.year}</td>
+              <td class="single-line"><code>{card.spotifyId}</code></td>
             </tr>
           {/each}
         </tbody>
@@ -78,7 +120,8 @@
     overflow-wrap: anywhere;
   }
 
-  h2 {
+  h3 {
+    margin: 0;
     font-size: 1.25rem;
     line-height: 1.3;
   }
@@ -100,6 +143,13 @@
 
   dt {
     font-weight: 650;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem 1rem;
   }
 
   .count {
@@ -130,6 +180,11 @@
     font-size: 0.875rem;
   }
 
+  thead,
+  .single-line {
+    white-space: nowrap;
+  }
+
   th,
   td {
     padding: 0.75rem 1rem;
@@ -139,6 +194,11 @@
 
   tr > :first-child {
     padding-left: clamp(1rem, 3vw, 1.5rem);
+  }
+
+  .selection-cell {
+    width: 1%;
+    text-align: center;
   }
 
   tbody th {

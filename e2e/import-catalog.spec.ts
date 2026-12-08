@@ -1,12 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-test('opens a local file and displays all card fields in their gameset', async ({ page }) => {
+test('imports a local catalog and selects cards across gamesets', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('HitsCraft');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  const formatGuide = page.getByRole('region', { name: 'JSON format' });
+  const selectionHeading = page.getByRole('heading', { name: 'Select cards' });
+  await expect(formatGuide).toBeVisible();
+  await expect(selectionHeading).toHaveCount(0);
   await page.context().setOffline(true);
 
-  await page.getByLabel('Choose JSON file').setInputFiles({
+  const input = page.getByLabel('Choose JSON file');
+  await input.setInputFiles({
     name: 'collections.json',
     mimeType: 'application/json',
     buffer: Buffer.from(
@@ -28,6 +33,15 @@ test('opens a local file and displays all card fields in their gameset', async (
                   CardNumber: '00334',
                   Spotify: '7e4zDInS6tA2jwzphvs2Ay',
                 },
+                {
+                  HitsCraftData: {
+                    song: 'New Religion',
+                    author: 'Bebe Rexha, Faithless',
+                    year: '2026',
+                  },
+                  CardNumber: '00333',
+                  Spotify: '2Lb9ww5vZAnveWnrFQfAKR',
+                },
               ],
             },
           },
@@ -38,7 +52,7 @@ test('opens a local file and displays all card fields in their gameset', async (
               gameset_name: 'Estiu',
               cards: [
                 {
-                  CardNumber: '00225',
+                  CardNumber: '00333',
                   Spotify: '1Ev18ptTlc3CBQMmKsIfjY',
                   HitsCraftData: {
                     song: 'Bona nit',
@@ -55,6 +69,9 @@ test('opens a local file and displays all card fields in their gameset', async (
   });
 
   await expect(page.getByRole('status')).toContainText('collections.json');
+  await expect(selectionHeading).toBeFocused();
+  await expect(formatGuide).toHaveCount(0);
+  await expect(input).toHaveCount(0);
 
   const temazos = page.getByRole('table', {
     name: 'Hitster Original - Temazos',
@@ -63,16 +80,87 @@ test('opens a local file and displays all card fields in their gameset', async (
   for (const value of ['Jamaican (Bam Bam)', 'HUGEL, SOLTO (FR)', '2025', '7e4zDInS6tA2jwzphvs2Ay']) {
     await expect(temazos.getByRole('cell', { name: value, exact: true })).toBeVisible();
   }
-  await expect(temazos.getByRole('columnheader')).toHaveText(['Card number', 'Song', 'Artist', 'Year', 'Spotify ID']);
+  await expect(temazos.getByRole('columnheader')).toHaveText([
+    'Select',
+    'Card number',
+    'Song',
+    'Artist',
+    'Year',
+    'Spotify ID',
+  ]);
 
   const summer = page.getByRole('table', { name: 'Estiu' });
-  await expect(summer.getByRole('cell', { name: 'Bona nit' })).toBeVisible();
-  await expect(temazos.getByRole('cell', { name: 'Bona nit' })).toHaveCount(0);
+  await expect(summer.getByRole('cell', { name: 'Bona nit', exact: true })).toBeVisible();
+  await expect(temazos.getByRole('cell', { name: 'Bona nit', exact: true })).toHaveCount(0);
   await expect(page.getByText('aaaa0008')).toBeVisible();
   await expect(page.getByText('Spain')).toBeVisible();
   await expect(page).toHaveTitle('HitsCraft');
 
+  const selectAll = page.getByRole('checkbox', {
+    name: 'Select all',
+    exact: true,
+  });
+  const selectTemazos = page.getByRole('checkbox', {
+    name: 'Select collection Hitster Original - Temazos',
+  });
+  const jamaican = temazos.getByRole('checkbox', {
+    name: 'Select Jamaican (Bam Bam), card 00334',
+  });
+  const newReligion = temazos.getByRole('checkbox', {
+    name: 'Select New Religion, card 00333',
+  });
+  const bonaNit = summer.getByRole('checkbox', {
+    name: 'Select Bona nit, card 00333',
+  });
+
+  await expect(selectAll).not.toBeChecked();
+  await selectTemazos.check();
+  await expect(jamaican).toBeChecked();
+  await expect(newReligion).toBeChecked();
+  await expect(bonaNit).not.toBeChecked();
+
+  await bonaNit.check();
+  await expect(selectAll).toBeChecked();
+  await jamaican.uncheck();
+  await expect(selectTemazos).toHaveJSProperty('indeterminate', true);
+  await expect(selectAll).toHaveJSProperty('indeterminate', true);
+  await expect(newReligion).toBeChecked();
+  await expect(bonaNit).toBeChecked();
+
+  await selectTemazos.check();
+  await selectTemazos.uncheck();
+  await expect(jamaican).not.toBeChecked();
+  await expect(newReligion).not.toBeChecked();
+  await expect(bonaNit).toBeChecked();
+
+  await selectAll.check();
+  await expect(jamaican).toBeChecked();
+  await expect(newReligion).toBeChecked();
+  await expect(bonaNit).toBeChecked();
+  await selectAll.uncheck();
+  await expect(jamaican).not.toBeChecked();
+  await expect(newReligion).not.toBeChecked();
+  await expect(bonaNit).not.toBeChecked();
+
   await page.setViewportSize({ width: 390, height: 844 });
+  const lineCounts = await temazos
+    .getByRole('columnheader')
+    .or(temazos.getByRole('cell', { name: '2025', exact: true }))
+    .or(
+      temazos.getByRole('cell', {
+        name: '7e4zDInS6tA2jwzphvs2Ay',
+        exact: true,
+      }),
+    )
+    .evaluateAll((cells) =>
+      cells.map((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell.querySelector('code') ?? cell);
+        return range.getClientRects().length;
+      }),
+    );
+  expect(lineCounts).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
+
   await expect
     .poll(() =>
       page.evaluate(() => {
