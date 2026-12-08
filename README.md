@@ -1,6 +1,6 @@
 # HitsCraft
 
-HitsCraft is a browser-based project for custom music cards. The import view reads a JSON file into memory and displays card details grouped by gameset.
+HitsCraft is a browser-based project for custom music cards. The import screen validates a JSON file, then opens the selection screen with the cards grouped by gameset.
 
 ## Development
 
@@ -20,6 +20,12 @@ The root object has `updated_on` (Unix time in seconds) and a `gamesets` array. 
 Each card needs string fields `CardNumber` and `Spotify`, and a `HitsCraftData` object with string fields `song`, `author`, and `year`. Keep the card number as a string to preserve leading zeroes.
 
 Empty gameset and card arrays are valid. The viewer keeps the order of gamesets and cards from the file.
+
+## Card selection
+
+Use the checkboxes to select individual cards, all cards in a collection, or all cards in the file. You can deselect individual cards after selecting their collection. A mixed checkbox indicates a partial selection.
+
+Use **Change file** to return to the import screen and **Back to selection** to continue with the current file and selection. Opening a valid file clears the selection.
 
 ## Interface language
 

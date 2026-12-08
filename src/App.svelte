@@ -1,8 +1,17 @@
 <script lang="ts">
-  import { CatalogFormatError, parseCatalog, type Catalog } from './catalog';
+  import { tick } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
+  import {
+    CatalogFormatError,
+    parseCatalog,
+    type Card,
+    type Catalog,
+  } from './catalog';
   import GamesetTable from './GamesetTable.svelte';
   import JsonFormat from './JsonFormat.svelte';
   import { formatNumber, locale, messages } from './locales/en';
+
+  type Screen = 'import' | 'selection';
 
   const dateFormatter = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
@@ -14,15 +23,32 @@
     readonly name: string;
     readonly catalog: Catalog;
   } | null>(null);
+  const selectedCards = new SvelteSet<Card>();
+  let screen = $state<Screen>('import');
+  let screenHeading = $state<HTMLHeadingElement>();
   let error = $state('');
   let reading = $state(false);
   let importId = 0;
-  const cardCount = $derived(
-    loaded?.catalog.gamesets.reduce(
-      (count, gameset) => count + gameset.cards.length,
-      0,
-    ) ?? 0,
+  const allCards = $derived(
+    loaded?.catalog.gamesets.flatMap((gameset) => gameset.cards) ?? [],
   );
+
+  async function showScreen(next: Screen) {
+    error = '';
+    screen = next;
+    await tick();
+    screenHeading?.focus();
+  }
+
+  function updateSelection(cards: readonly Card[], checked: boolean) {
+    for (const card of cards) {
+      if (checked) {
+        selectedCards.add(card);
+      } else {
+        selectedCards.delete(card);
+      }
+    }
+  }
 
   async function importFile(
     event: Event & { currentTarget: HTMLInputElement },
@@ -42,6 +68,8 @@
 
       if (currentImport === importId) {
         loaded = { name: file.name, catalog };
+        selectedCards.clear();
+        await showScreen('selection');
       }
     } catch (problem) {
       if (currentImport === importId) {
@@ -70,31 +98,27 @@
 </header>
 
 <main class="container">
-  <section class="import-panel" aria-labelledby="import-title">
-    <h2 id="import-title">{messages.import.title}</h2>
-    <label class="upload-control">
-      <input
-        type="file"
-        accept=".json,application/json"
-        onchange={importFile}
-      />
-      <span>{messages.import.chooseFile}</span>
-    </label>
-    <div class="import-status" role="status">
-      {#if reading}
-        <p>{messages.import.reading}</p>
-      {:else if loaded}
-        <p>{messages.import.opened(loaded.name)}</p>
-      {/if}
-    </div>
-    {#if error}
-      <p class="error" role="alert">{error}</p>
-    {/if}
-  </section>
-
-  {#if loaded}
+  {#if screen === 'selection' && loaded}
     {@const updatedAt = new Date(loaded.catalog.updatedOn * 1000)}
-    <section class="catalog" aria-label={messages.catalog.label}>
+    <section class="catalog" aria-labelledby="selection-title">
+      <header class="selection-header">
+        <div>
+          <h2 id="selection-title" tabindex="-1" bind:this={screenHeading}>
+            {messages.selection.title}
+          </h2>
+          <p class="file-status" role="status">
+            {messages.import.opened(loaded.name)}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="navigation-control"
+          onclick={() => showScreen('import')}
+        >
+          {messages.selection.changeFile}
+        </button>
+      </header>
+
       <dl class="summary">
         <div>
           <dt>{messages.catalog.collections}</dt>
@@ -102,7 +126,7 @@
         </div>
         <div>
           <dt>{messages.catalog.cards}</dt>
-          <dd>{formatNumber(cardCount)}</dd>
+          <dd>{formatNumber(allCards.length)}</dd>
         </div>
         <div>
           <dt>{messages.catalog.updated}</dt>
@@ -121,15 +145,69 @@
         </div>
       </dl>
 
+      {#if allCards.length > 0}
+        <label class="selection-control">
+          <input
+            type="checkbox"
+            checked={selectedCards.size === allCards.length}
+            indeterminate={selectedCards.size > 0 &&
+              selectedCards.size < allCards.length}
+            onchange={(event) =>
+              updateSelection(allCards, event.currentTarget.checked)}
+          />
+          {messages.selection.all}
+        </label>
+      {/if}
+
       {#each loaded.catalog.gamesets as gameset (gameset)}
-        <GamesetTable {gameset} />
+        <GamesetTable
+          {gameset}
+          {selectedCards}
+          onSelectionChange={updateSelection}
+        />
       {:else}
         <p class="empty">{messages.catalog.empty}</p>
       {/each}
     </section>
-  {/if}
+  {:else}
+    <section class="import-panel" aria-labelledby="import-title">
+      <h2 id="import-title" tabindex="-1" bind:this={screenHeading}>
+        {messages.import.title}
+      </h2>
+      <div class="import-actions">
+        <label class="upload-control">
+          <input
+            type="file"
+            accept=".json,application/json"
+            onchange={importFile}
+          />
+          <span>{messages.import.chooseFile}</span>
+        </label>
+        {#if loaded}
+          <button
+            type="button"
+            class="navigation-control"
+            disabled={reading}
+            onclick={() => showScreen('selection')}
+          >
+            {messages.import.backToSelection}
+          </button>
+        {/if}
+      </div>
+      <div class="import-status" role="status">
+        {#if reading}
+          <p>{messages.import.reading}</p>
+        {:else if loaded}
+          <p>{messages.import.opened(loaded.name)}</p>
+        {/if}
+      </div>
+      {#if error}
+        <p class="error" role="alert">{error}</p>
+      {/if}
+    </section>
 
-  <JsonFormat />
+    <JsonFormat />
+  {/if}
 </main>
 
 <style>
@@ -188,14 +266,48 @@
     font-size: 1.25rem;
   }
 
-  .import-status {
+  .import-status,
+  .file-status {
     color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .import-actions,
+  .selection-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .selection-header {
+    justify-content: space-between;
+  }
+
+  .navigation-control {
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--accent);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .navigation-control:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+
+  .navigation-control:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
 
   .upload-control {
     position: relative;
     display: inline-flex;
-    justify-self: start;
     align-items: center;
     min-height: 2.75rem;
     padding: 0.625rem 1rem;
@@ -248,7 +360,6 @@
   .catalog {
     display: grid;
     gap: 1rem;
-    margin-top: 1.5rem;
   }
 
   .summary {

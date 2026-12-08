@@ -6,6 +6,7 @@ export const messages = {
   import: {
     title: 'Import card collections',
     chooseFile: 'Choose JSON file',
+    backToSelection: 'Back to selection',
     reading: 'Reading file…',
     opened: (name: string) => `Opened ${name}`,
     invalidJson: 'The file does not contain valid JSON.',
@@ -23,11 +24,20 @@ export const messages = {
     author: 'Example Artist',
   },
   catalog: {
-    label: 'Card collections',
     collections: 'Collections',
     cards: 'Cards',
     updated: 'Last updated',
     empty: 'This file contains no collections.',
+  },
+  selection: {
+    title: 'Select cards',
+    changeFile: 'Change file',
+    all: 'Select all',
+    collection: 'Select collection',
+    collectionLabel: (name: string) => `Select collection ${name}`,
+    column: 'Select',
+    cardLabel: (song: string, number: string) =>
+      `Select ${song}, card ${number}`,
   },
   gameset: {
     sku: 'SKU',
