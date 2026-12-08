@@ -1,6 +1,21 @@
 <script lang="ts">
   import type { Card, Gameset } from './catalog';
-  import { messages } from './locales/en';
+  import { locale, messages } from './locales/en';
+
+  const columns = [
+    { key: 'selected', label: messages.selection.column },
+    { key: 'number', label: messages.gameset.number },
+    { key: 'song', label: messages.gameset.song },
+    { key: 'author', label: messages.gameset.author },
+    { key: 'year', label: messages.gameset.year },
+    { key: 'spotifyId', label: messages.gameset.spotify },
+  ] as const;
+
+  type SortColumn = (typeof columns)[number]['key'];
+  type SortDirection = 'ascending' | 'descending';
+
+  const compareText = new Intl.Collator(locale).compare;
+  const compareNumeric = new Intl.Collator(locale, { numeric: true }).compare;
 
   let {
     gameset,
@@ -12,9 +27,49 @@
     onSelectionChange: (cards: readonly Card[], checked: boolean) => void;
   } = $props();
   const headingId = $props.id();
+  let sort = $state<{ column: SortColumn; direction: SortDirection } | null>(
+    null,
+  );
   const selectedCount = $derived(
     gameset.cards.filter((card) => selectedCards.has(card)).length,
   );
+  const displayedCards = $derived.by(() => {
+    if (!sort) return gameset.cards;
+
+    const { column, direction } = sort;
+    const compare =
+      column === 'number' || column === 'year' ? compareNumeric : compareText;
+    const multiplier = direction === 'ascending' ? 1 : -1;
+
+    return [...gameset.cards].sort((left, right) => {
+      const order =
+        column === 'selected'
+          ? Number(selectedCards.has(left)) - Number(selectedCards.has(right))
+          : compare(left[column], right[column]);
+
+      return multiplier * order;
+    });
+  });
+
+  function sortBy(column: SortColumn) {
+    sort = {
+      column,
+      direction:
+        sort?.column === column && sort.direction === 'ascending'
+          ? 'descending'
+          : 'ascending',
+    };
+  }
+
+  function spotifyTrackUrl(id: string): string | undefined {
+    if (!id) return;
+
+    try {
+      return `https://open.spotify.com/track/${encodeURIComponent(id)}`;
+    } catch {
+      return undefined;
+    }
+  }
 </script>
 
 <section class="gameset">
@@ -62,18 +117,29 @@
       <table aria-labelledby={headingId}>
         <thead>
           <tr>
-            <th scope="col" class="selection-cell">
-              {messages.selection.column}
-            </th>
-            <th scope="col">{messages.gameset.number}</th>
-            <th scope="col">{messages.gameset.song}</th>
-            <th scope="col">{messages.gameset.author}</th>
-            <th scope="col">{messages.gameset.year}</th>
-            <th scope="col">{messages.gameset.spotify}</th>
+            {#each columns as column (column.key)}
+              <th
+                scope="col"
+                class:selection-cell={column.key === 'selected'}
+                aria-sort={sort?.column === column.key
+                  ? sort.direction
+                  : undefined}
+              >
+                <button
+                  type="button"
+                  class="sort-button"
+                  onclick={() => sortBy(column.key)}
+                >
+                  <span>{column.label}</span>
+                  <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+            {/each}
           </tr>
         </thead>
         <tbody>
-          {#each gameset.cards as card (card)}
+          {#each displayedCards as card (card)}
+            {@const trackUrl = spotifyTrackUrl(card.spotifyId)}
             <tr>
               <td class="selection-cell">
                 <input
@@ -91,7 +157,15 @@
               <td class="song">{card.song}</td>
               <td>{card.author}</td>
               <td class="single-line">{card.year}</td>
-              <td class="single-line"><code>{card.spotifyId}</code></td>
+              <td class="single-line">
+                {#if trackUrl}
+                  <a href={trackUrl} target="_blank" rel="noopener noreferrer">
+                    <code>{card.spotifyId}</code>
+                  </a>
+                {:else}
+                  <code>{card.spotifyId}</code>
+                {/if}
+              </td>
             </tr>
           {/each}
         </tbody>
@@ -183,6 +257,49 @@
   thead,
   .single-line {
     white-space: nowrap;
+  }
+
+  .sort-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .sort-button:hover,
+  th[aria-sort] .sort-button,
+  a {
+    color: var(--accent);
+  }
+
+  .sort-indicator {
+    display: grid;
+    gap: 2px;
+  }
+
+  .sort-indicator::before,
+  .sort-indicator::after {
+    border-inline: 0.2rem solid transparent;
+    content: '';
+  }
+
+  .sort-indicator::before {
+    border-bottom: 0.25rem solid currentColor;
+  }
+
+  .sort-indicator::after {
+    border-top: 0.25rem solid currentColor;
+  }
+
+  th[aria-sort='ascending'] .sort-indicator::after,
+  th[aria-sort='descending'] .sort-indicator::before {
+    opacity: 0.35;
   }
 
   th,
