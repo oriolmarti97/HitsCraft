@@ -41,7 +41,7 @@ test('imports a local catalog and selects cards across gamesets', async ({
                     author: 'Bebe Rexha, Faithless',
                     year: '2026',
                   },
-                  CardNumber: '00333',
+                  CardNumber: '009',
                   Spotify: '2Lb9ww5vZAnveWnrFQfAKR',
                 },
               ],
@@ -54,7 +54,7 @@ test('imports a local catalog and selects cards across gamesets', async ({
               gameset_name: 'Estiu',
               cards: [
                 {
-                  CardNumber: '00333',
+                  CardNumber: '009',
                   Spotify: '1Ev18ptTlc3CBQMmKsIfjY',
                   HitsCraftData: {
                     song: 'Bona nit',
@@ -97,6 +97,15 @@ test('imports a local catalog and selects cards across gamesets', async ({
     'Year',
     'Spotify ID',
   ]);
+  const track = temazos.getByRole('link', {
+    name: '7e4zDInS6tA2jwzphvs2Ay',
+    exact: true,
+  });
+  await expect(track).toHaveAttribute(
+    'href',
+    'https://open.spotify.com/track/7e4zDInS6tA2jwzphvs2Ay',
+  );
+  await expect(track).toHaveAttribute('target', '_blank');
 
   const summer = page.getByRole('table', { name: 'Estiu' });
   await expect(
@@ -120,10 +129,10 @@ test('imports a local catalog and selects cards across gamesets', async ({
     name: 'Select Jamaican (Bam Bam), card 00334',
   });
   const newReligion = temazos.getByRole('checkbox', {
-    name: 'Select New Religion, card 00333',
+    name: 'Select New Religion, card 009',
   });
   const bonaNit = summer.getByRole('checkbox', {
-    name: 'Select Bona nit, card 00333',
+    name: 'Select Bona nit, card 009',
   });
 
   await expect(selectAll).not.toBeChecked();
@@ -155,6 +164,32 @@ test('imports a local catalog and selects cards across gamesets', async ({
   await expect(newReligion).not.toBeChecked();
   await expect(bonaNit).not.toBeChecked();
 
+  const rowNumbers = temazos.getByRole('rowheader');
+  await expect(rowNumbers).toHaveText(['00334', '009']);
+  await jamaican.check();
+
+  for (const [name, ascending] of [
+    ['Select', ['009', '00334']],
+    ['Card number', ['009', '00334']],
+    ['Song', ['00334', '009']],
+    ['Artist', ['009', '00334']],
+    ['Year', ['00334', '009']],
+    ['Spotify ID', ['009', '00334']],
+  ] as const) {
+    const header = temazos.getByRole('columnheader', { name, exact: true });
+    const button = header.getByRole('button');
+
+    await button.click();
+    await expect(header).toHaveAttribute('aria-sort', 'ascending');
+    await expect(rowNumbers).toHaveText(ascending);
+    await button.click();
+    await expect(header).toHaveAttribute('aria-sort', 'descending');
+    await expect(rowNumbers).toHaveText([...ascending].reverse());
+  }
+
+  await expect(jamaican).toBeChecked();
+  await expect(newReligion).not.toBeChecked();
+
   await page.setViewportSize({ width: 390, height: 844 });
   const lineCounts = await temazos
     .getByRole('columnheader')
@@ -168,7 +203,9 @@ test('imports a local catalog and selects cards across gamesets', async ({
     .evaluateAll((cells) =>
       cells.map((cell) => {
         const range = document.createRange();
-        range.selectNodeContents(cell.querySelector('code') ?? cell);
+        range.selectNodeContents(
+          cell.querySelector('button > span, code') ?? cell,
+        );
         return range.getClientRects().length;
       }),
     );

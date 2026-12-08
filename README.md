@@ -19,11 +19,13 @@ The root object has `updated_on` (Unix time in seconds) and a `gamesets` array. 
 
 Each card needs string fields `CardNumber` and `Spotify`, and a `HitsCraftData` object with string fields `song`, `author`, and `year`. Keep the card number as a string to preserve leading zeroes.
 
-Empty gameset and card arrays are valid. The viewer keeps the order of gamesets and cards from the file.
+Empty gameset and card arrays are valid. The viewer initially displays gamesets and cards in the order they appear in the file.
 
 ## Card selection
 
 Use the checkboxes to select individual cards, all cards in a collection, or all cards in the file. You can deselect individual cards after selecting their collection. A mixed checkbox indicates a partial selection.
+
+Click any column header to sort that collection, and click it again to reverse the order. Each Spotify ID links to its track in a new tab.
 
 Use **Change file** to return to the import screen and **Back to selection** to continue with the current file and selection. Opening a valid file clears the selection.
 
