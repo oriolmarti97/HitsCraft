@@ -1,16 +1,22 @@
 import { Duplex, PDFDocument, PrintScaling, rgb, type PDFPage } from 'pdf-lib';
-import QRCode from 'qrcode';
 import {
   cardPosition,
-  cardsPerSheet,
-  hitsterCardUrl,
+  createPrintLayout,
+  defaultPrintSettings,
   millimetersToPoints as pt,
-  printLayout,
+  type PrintLayout,
+  type PrintSettings,
   type PrintableCard,
 } from './layout';
-import { renderInformationFace } from './template';
+import { renderCardFace } from './template';
+import { defaultTemplates, type CardTemplates } from './svg-templates';
 
-function drawCutBorder(page: PDFPage, x: number, y: number) {
+function drawCutBorder(
+  page: PDFPage,
+  x: number,
+  y: number,
+  printLayout: PrintLayout,
+) {
   page.drawRectangle({
     x: pt(x),
     y: pt(printLayout.paperHeight - y - printLayout.cardSize),
@@ -21,51 +27,28 @@ function drawCutBorder(page: PDFPage, x: number, y: number) {
   });
 }
 
-function drawQrFace(page: PDFPage, item: PrintableCard, x: number, y: number) {
-  const qr = QRCode.create(
-    hitsterCardUrl(item.collection.sku, item.card.number),
-    { errorCorrectionLevel: 'M' },
-  );
-  const quietZone = 4;
-  const moduleSize = printLayout.qrSize / (qr.modules.size + quietZone * 2);
-  const offset = (printLayout.cardSize - printLayout.qrSize) / 2;
-
-  // Draw contiguous modules as vector rectangles to keep the printed QR sharp.
-  for (let row = 0; row < qr.modules.size; row += 1) {
-    let column = 0;
-    while (column < qr.modules.size) {
-      if (!qr.modules.get(row, column)) {
-        column += 1;
-        continue;
-      }
-      const start = column;
-      while (column < qr.modules.size && qr.modules.get(row, column))
-        column += 1;
-      page.drawRectangle({
-        x: pt(x + offset + (start + quietZone) * moduleSize),
-        y: pt(
-          printLayout.paperHeight -
-            y -
-            offset -
-            (row + quietZone + 1) * moduleSize,
-        ),
-        width: pt((column - start) * moduleSize),
-        height: pt(moduleSize),
-        color: rgb(0, 0, 0),
-      });
-    }
-  }
-}
-
 export async function generateCardPdf(
   cards: readonly PrintableCard[],
+  templates: CardTemplates = defaultTemplates,
+  settings: PrintSettings = defaultPrintSettings,
 ): Promise<Uint8Array<ArrayBuffer>> {
   if (cards.length === 0) throw new Error('No cards to print');
+  const printLayout = createPrintLayout(settings.cardSize);
+  if (
+    !printLayout ||
+    !['long-edge', 'short-edge'].includes(settings.duplexMode)
+  )
+    throw new Error('Invalid print settings');
+  const { cardsPerSheet } = printLayout;
   const document = await PDFDocument.create();
   document.setTitle('HitsCraft cards');
   document.setCreator('HitsCraft');
   const preferences = document.catalog.getOrCreateViewerPreferences();
-  preferences.setDuplex(Duplex.DuplexFlipLongEdge);
+  preferences.setDuplex(
+    settings.duplexMode === 'long-edge'
+      ? Duplex.DuplexFlipLongEdge
+      : Duplex.DuplexFlipShortEdge,
+  );
   preferences.setPrintScaling(PrintScaling.None);
 
   for (let start = 0; start < cards.length; start += cardsPerSheet) {
@@ -81,9 +64,21 @@ export async function generateCardPdf(
     for (const [slot, item] of cards
       .slice(start, start + cardsPerSheet)
       .entries()) {
-      const informationPosition = cardPosition(slot, 'information');
-      const qrPosition = cardPosition(slot, 'qr');
-      const image = await document.embedPng(renderInformationFace(item));
+      const informationPosition = cardPosition(
+        slot,
+        'information',
+        printLayout,
+        settings.duplexMode,
+      );
+      const qrPosition = cardPosition(
+        slot,
+        'qr',
+        printLayout,
+        settings.duplexMode,
+      );
+      const image = await document.embedPng(
+        await renderCardFace(item, templates.information, printLayout.cardSize),
+      );
       front.drawImage(image, {
         x: pt(informationPosition.x),
         y: pt(
@@ -94,9 +89,22 @@ export async function generateCardPdf(
         width: pt(printLayout.cardSize),
         height: pt(printLayout.cardSize),
       });
-      drawCutBorder(front, informationPosition.x, informationPosition.y);
-      drawQrFace(back, item, qrPosition.x, qrPosition.y);
-      drawCutBorder(back, qrPosition.x, qrPosition.y);
+      drawCutBorder(
+        front,
+        informationPosition.x,
+        informationPosition.y,
+        printLayout,
+      );
+      const qrImage = await document.embedPng(
+        await renderCardFace(item, templates.qr, printLayout.cardSize),
+      );
+      back.drawImage(qrImage, {
+        x: pt(qrPosition.x),
+        y: pt(printLayout.paperHeight - qrPosition.y - printLayout.cardSize),
+        width: pt(printLayout.cardSize),
+        height: pt(printLayout.cardSize),
+      });
+      drawCutBorder(back, qrPosition.x, qrPosition.y, printLayout);
     }
     // Let the browser paint the busy state between sheets in a large export.
     await new Promise<void>((resolve) => setTimeout(resolve, 0));

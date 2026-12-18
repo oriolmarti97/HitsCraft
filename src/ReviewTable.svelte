@@ -15,16 +15,18 @@
   import { locale, messages } from './locales/en';
   import { spotifyTrackUrl } from './spotify';
   import { findDuplicateSpotifyIds } from './duplicates';
-  import PdfExport from './PdfExport.svelte';
+  import type { PrintableCard } from './printing/layout';
 
   let {
     rows,
     onEdit,
     onInclude,
+    onExport,
   }: {
     rows: readonly ReviewRow[];
     onEdit: (source: Card, field: EditableField, value: string) => void;
     onInclude: (source: Card, included: boolean) => void;
+    onExport: (cards: readonly PrintableCard[]) => void;
   } = $props();
 
   let showDuplicates = $state(false);
@@ -86,11 +88,19 @@
   }
 </script>
 
-<PdfExport
-  cards={displayedRows
-    .filter((row) => row.included)
-    .map((row) => ({ card: row.card, collection: row.gameset }))}
-/>
+<button
+  type="button"
+  class="detect-button"
+  disabled={!rows.some((row) => row.included)}
+  onclick={() =>
+    onExport(
+      displayedRows
+        .filter((row) => row.included)
+        .map((row) => ({ card: row.card, collection: row.gameset })),
+    )}
+>
+  {messages.pdf.configure}
+</button>
 
 <button
   type="button"
@@ -230,6 +240,11 @@
 
   .detect-button:hover {
     border-color: var(--accent);
+  }
+
+  .detect-button:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
 
   .duplicate-report {

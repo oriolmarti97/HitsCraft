@@ -48,6 +48,109 @@ test('exports edited included cards offline in paired A4 sheets', async ({
   await review
     .getByRole('checkbox', { name: 'Include card 00014', exact: true })
     .uncheck();
+  const configure = page.getByRole('button', {
+    name: 'Configure export',
+    exact: true,
+  });
+  await expect(
+    page.getByRole('button', { name: 'Download card PDF', exact: true }),
+  ).toHaveCount(0);
+  await configure.click();
+  await expect(review).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('region', { name: 'Available placeholders' })
+      .getByRole('rowheader'),
+  ).toHaveText([
+    '{{song}}',
+    '{{author}}',
+    '{{year}}',
+    '{{gameName}}',
+    '{{collectionName}}',
+    '{{collectionSku}}',
+    '{{cardNumber}}',
+    '{{spotifyId}}',
+    '{{qr}}',
+  ]);
+  const gameName = page.getByRole('textbox', {
+    name: 'Game name',
+    exact: true,
+  });
+  await expect(gameName).toHaveValue('');
+  await gameName.fill('My game');
+  const cardSize = page.getByRole('spinbutton', {
+    name: 'Card size (mm)',
+    exact: true,
+  });
+  const duplexMode = page.getByRole('combobox', {
+    name: 'Double-sided printing',
+    exact: true,
+  });
+  await expect(cardSize).toHaveValue('60');
+  await cardSize.fill('70');
+  await duplexMode.selectOption('short-edge');
+  const informationCode = page.getByRole('textbox', {
+    name: 'Information face SVG',
+    exact: true,
+  });
+  const qrCode = page.getByRole('textbox', {
+    name: 'QR face SVG',
+    exact: true,
+  });
+  const customInformation = (await informationCode.inputValue())
+    .replace('stop-color="#31204f"', 'stop-color="#143b61"')
+    .replace(
+      '</svg>',
+      '<text x="5" y="58" font-size="1.5" fill="white">{{collectionName}}</text></svg>',
+    );
+  const customQr = (await qrCode.inputValue()).replace(
+    'x="14" y="14" width="32" height="32"',
+    'x="10" y="10" width="40" height="40"',
+  );
+  await informationCode.fill('<svg>');
+  await expect(page.getByRole('alert')).toContainText('Enter valid SVG');
+  await expect(
+    page.getByRole('button', { name: 'Download card PDF', exact: true }),
+  ).toBeDisabled();
+  await informationCode.fill(customInformation);
+  await qrCode.fill(customQr);
+  await expect(
+    page.getByRole('img', { name: 'Information face preview' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: 'QR face preview' }),
+  ).toBeVisible();
+  const informationPreview = page.getByRole('img', {
+    name: 'Information face preview',
+  });
+  const previewText = () =>
+    informationPreview.evaluate((image) => {
+      const url = image.getAttribute('src') ?? '';
+      const svg = decodeURIComponent(url.slice(url.indexOf(',') + 1));
+      return new DOMParser().parseFromString(svg, 'image/svg+xml')
+        .documentElement.textContent;
+    });
+  await expect.poll(previewText).toContain('My game');
+  await expect.poll(previewText).toContain('Print collection');
+  await gameName.fill('');
+  await expect.poll(previewText).not.toContain('My game');
+  await expect.poll(previewText).toContain('Print collection');
+  await gameName.fill('My game');
+  await page
+    .getByRole('button', { name: 'Back to review', exact: true })
+    .click();
+  await expect(
+    review.getByRole('textbox', { name: 'Song, card 00001', exact: true }),
+  ).toHaveValue('Edited song · Cançó 日本語');
+  await expect(
+    review.getByRole('checkbox', { name: 'Include card 00014', exact: true }),
+  ).not.toBeChecked();
+  await configure.click();
+  await expect(gameName).toHaveValue('My game');
+  await expect(cardSize).toHaveValue('70');
+  await expect(duplexMode).toHaveValue('short-edge');
+  await expect(informationCode).toHaveValue(customInformation);
+  await expect(qrCode).toHaveValue(customQr);
   await page.context().setOffline(true);
   const pendingDownload = page.waitForEvent('download');
   await page
@@ -57,20 +160,45 @@ test('exports edited included cards offline in paired A4 sheets', async ({
   const path = testInfo.outputPath('hitscraft-cards.pdf');
   await download.saveAs(path);
   const pdf = await PDFDocument.load(await readFile(path));
-  expect(pdf.getPageCount()).toBe(4);
+  expect(pdf.getPageCount()).toBe(6);
   for (const sheet of pdf.getPages()) {
     expect(sheet.getWidth()).toBeCloseTo((210 * 72) / 25.4);
     expect(sheet.getHeight()).toBeCloseTo((297 * 72) / 25.4);
   }
   const preferences = pdf.catalog.getOrCreateViewerPreferences();
-  expect(preferences.getDuplex()).toBe(Duplex.DuplexFlipLongEdge);
+  expect(preferences.getDuplex()).toBe(Duplex.DuplexFlipShortEdge);
   expect(preferences.getPrintScaling()).toBe(PrintScaling.None);
   await expect(page.getByText('PDF ready.', { exact: true })).toBeVisible();
 
-  // All unchecked rows should disable export, including after a completed download.
+  await cardSize.fill('0');
+  await expect(page.getByRole('alert')).toContainText('greater than 0');
+  const downloadButton = page.getByRole('button', {
+    name: 'Download card PDF',
+    exact: true,
+  });
+  await expect(downloadButton).toBeDisabled();
+  await cardSize.fill('');
+  await expect(downloadButton).toBeDisabled();
+  await cardSize.fill('191');
+  await expect(downloadButton).toBeDisabled();
+  await cardSize.fill('60');
+  await duplexMode.selectOption('long-edge');
+  const longEdgeDownload = page.waitForEvent('download');
+  await downloadButton.click();
+  const longEdgeFile = await longEdgeDownload;
+  const longEdgePath = testInfo.outputPath('long-edge-cards.pdf');
+  await longEdgeFile.saveAs(longEdgePath);
+  const longEdgePdf = await PDFDocument.load(await readFile(longEdgePath));
+  expect(longEdgePdf.getPageCount()).toBe(4);
+  expect(longEdgePdf.catalog.getOrCreateViewerPreferences().getDuplex()).toBe(
+    Duplex.DuplexFlipLongEdge,
+  );
+
+  // Returning to review permits changing the set of cards for the next export.
+  await page
+    .getByRole('button', { name: 'Back to review', exact: true })
+    .click();
   for (const checkbox of await review.getByRole('checkbox').all())
     await checkbox.uncheck();
-  await expect(
-    page.getByRole('button', { name: 'Download card PDF', exact: true }),
-  ).toBeDisabled();
+  await expect(configure).toBeDisabled();
 });

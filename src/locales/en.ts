@@ -78,15 +78,104 @@ export const messages = {
       `Row ${numberFormatter.format(position)} · ${song} · ${collection} (${sku}) · Card ${number}`,
   },
   pdf: {
+    configure: 'Configure export',
+    backToReview: 'Back to review',
+    gameName: 'Game name',
+    gameNameHelp:
+      'Use {{gameName}} in your templates to print this name. Leave blank to omit the game name.',
+    cardSize: 'Card size (mm)',
+    cardSizeHelp:
+      'Side length of each square card. The SVG designs scale to this size. Cards are centered on A4 with at least 10 mm of margin.',
+    capacity: (columns: number, rows: number, total: number) =>
+      `${numberFormatter.format(columns)} × ${numberFormatter.format(rows)} grid · ${numberFormatter.format(total)} cards per A4 sheet.`,
+    invalidSize:
+      'Enter a finite size greater than 0 and no larger than 190 mm that fits the A4 grid.',
+    duplexMode: 'Double-sided printing',
+    longEdge: 'Flip on long edge',
+    shortEdge: 'Flip on short edge',
     title: 'Print cards',
-    instructions:
-      'A4 · 60 × 60 mm cards · 32 mm QR · 12 cards per sheet. Print double-sided, flip on the long edge, at 100% scale.',
+    instructions: (
+      size: number,
+      capacity: number,
+      mode: 'long-edge' | 'short-edge',
+    ) =>
+      `A4 · ${numberFormatter.format(size)} × ${numberFormatter.format(size)} mm cards · ${numberFormatter.format(capacity)} cards per sheet. Print double-sided, flip on the ${mode === 'long-edge' ? 'long' : 'short'} edge, at 100% scale.`,
     download: 'Download card PDF',
     generating: 'Generating PDF…',
     ready: 'PDF ready.',
     downloadAgain: 'Download PDF again',
     error:
-      'Could not generate the PDF. Check that included cards have a collection SKU and card number, and shorten any unusually long text before trying again.',
+      'Could not generate the PDF. Check that included cards have a collection SKU and card number, and that both SVG templates render correctly.',
+  },
+  templates: {
+    title: 'Card templates',
+    preset: 'Template pair',
+    presetHelp:
+      'Choosing a template loads both faces and replaces your SVG edits. Reset template restores that face from the selected pair.',
+    presets: {
+      'plum-teal': 'Plum & teal',
+      'midnight-gold': 'Midnight & gold',
+    },
+    instructions:
+      'Edit each face as static SVG. The default viewBox is a 60 × 60 design that scales to the chosen card size. Previews use the first included card. Use presentation attributes for styling and tspan elements for line breaks.',
+    placeholderTitle: 'Available placeholders',
+    placeholderHelp:
+      'Use these fields on either face, including fields omitted from the default designs. Place {{qr}} inside an SVG element to position and size the generated code.',
+    placeholderColumn: 'Placeholder',
+    replacementColumn: 'Replaced with',
+    placeholders: [
+      {
+        token: '{{song}}',
+        description: 'Song title, including edits made in the review screen.',
+      },
+      {
+        token: '{{author}}',
+        description: 'Artist or author, including review edits.',
+      },
+      { token: '{{year}}', description: 'Year, including review edits.' },
+      {
+        token: '{{gameName}}',
+        description:
+          'The game name configured for this export. Empty when left blank.',
+      },
+      {
+        token: '{{collectionName}}',
+        description: 'The original collection name from the imported JSON.',
+      },
+      {
+        token: '{{collectionSku}}',
+        description: 'The original collection SKU from the imported JSON.',
+      },
+      {
+        token: '{{cardNumber}}',
+        description: 'The original card number, preserving leading zeroes.',
+      },
+      {
+        token: '{{spotifyId}}',
+        description: 'The Spotify track ID from the imported JSON.',
+      },
+      {
+        token: '{{qr}}',
+        description:
+          'A generated QR pointing to https://www.hitstergame.com/es/{sku}/{cardNumber}. It occupies a 1 × 1 unit square and includes its white quiet zone.',
+      },
+    ],
+    faces: { information: 'Information face SVG', qr: 'QR face SVG' },
+    preview: (face: 'information' | 'qr') =>
+      face === 'information' ? 'Information face preview' : 'QR face preview',
+    reset: 'Reset template',
+    errors: {
+      invalidSvg: () =>
+        'Enter valid SVG with an SVG namespace and a viewBox with positive dimensions.',
+      unsupportedElement: (name: string) =>
+        `Unsupported SVG element: ${name}. Use static shapes, text, gradients, or local references.`,
+      unsupportedAttribute: (name: string) =>
+        `Unsupported SVG attribute: ${name}. Use presentation attributes for styling.`,
+      externalResource: () =>
+        'Use colors and local SVG references. External resources are not supported.',
+      unknownPlaceholder: (name: string) =>
+        `Unknown template placeholder: ${name}.`,
+    },
   },
 };
 

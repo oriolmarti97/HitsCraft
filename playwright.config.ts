@@ -7,7 +7,7 @@ export default defineConfig({
   use: { baseURL },
   webServer: {
     command:
-      'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
+      'npm run build -- --base=/ && npm run preview -- --base=/ --host 127.0.0.1 --port 4173 --strictPort',
     url: baseURL,
   },
 });

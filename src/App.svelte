@@ -9,13 +9,27 @@
   } from './catalog';
   import GamesetTable from './GamesetTable.svelte';
   import JsonFormat from './JsonFormat.svelte';
+  import PdfExport from './PdfExport.svelte';
+  import TemplateEditor from './TemplateEditor.svelte';
+  import type { CardTemplates } from './printing/svg-templates';
+  import {
+    defaultTemplatePreset,
+    type TemplatePreset,
+  } from './printing/template-presets';
+  import { previewTemplate } from './template-previews';
+  import {
+    createPrintLayout,
+    defaultPrintSettings,
+    type DuplexMode,
+    type PrintableCard,
+  } from './printing/layout';
   import ReviewTable, {
     type ReviewRow,
     type EditableField,
   } from './ReviewTable.svelte';
   import { formatNumber, locale, messages } from './locales/en';
 
-  type Screen = 'import' | 'selection' | 'review';
+  type Screen = 'import' | 'selection' | 'review' | 'export';
 
   const dateFormatter = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
@@ -29,6 +43,33 @@
   } | null>(null);
   const selectedCards = new SvelteSet<Card>();
   let reviewRows = $state.raw<readonly ReviewRow[]>([]);
+  let exportCards = $state.raw<readonly PrintableCard[]>([]);
+  let gameName = $state('');
+  let cardSize = $state<number | undefined>(defaultPrintSettings.cardSize);
+  let duplexMode = $state<DuplexMode>(defaultPrintSettings.duplexMode);
+  const printSettings = $derived({
+    cardSize: cardSize ?? Number.NaN,
+    duplexMode,
+  });
+  const printLayout = $derived(createPrintLayout(cardSize));
+  let templatePreset = $state.raw<TemplatePreset>(defaultTemplatePreset);
+  let templates = $state.raw<CardTemplates>(defaultTemplatePreset.templates);
+  const templatePreviews = $derived.by(() => {
+    const first = exportCards[0];
+    if (!first) return null;
+    const card = {
+      ...first,
+      gameName: gameName.trim(),
+    };
+    return {
+      information: previewTemplate(
+        templates.information,
+        card,
+        printLayout?.cardSize,
+      ),
+      qr: previewTemplate(templates.qr, card, printLayout?.cardSize),
+    };
+  });
   let screen = $state<Screen>('import');
   let screenHeading = $state<HTMLHeadingElement>();
   let error = $state('');
@@ -88,6 +129,11 @@
     );
   }
 
+  function configureExport(cards: readonly PrintableCard[]) {
+    exportCards = cards;
+    void showScreen('export');
+  }
+
   async function importFile(
     event: Event & { currentTarget: HTMLInputElement },
   ) {
@@ -108,6 +154,12 @@
         loaded = { name: file.name, catalog };
         selectedCards.clear();
         reviewRows = [];
+        exportCards = [];
+        gameName = '';
+        cardSize = defaultPrintSettings.cardSize;
+        duplexMode = defaultPrintSettings.duplexMode;
+        templatePreset = defaultTemplatePreset;
+        templates = defaultTemplatePreset.templates;
         await showScreen('selection');
       }
     } catch (problem) {
@@ -137,7 +189,83 @@
 </header>
 
 <main class="container">
-  {#if screen === 'review' && loaded}
+  {#if screen === 'export' && loaded}
+    <section class="catalog" aria-labelledby="export-title">
+      <header class="selection-header">
+        <h2 id="export-title" tabindex="-1" bind:this={screenHeading}>
+          {messages.pdf.configure}
+        </h2>
+        <button
+          type="button"
+          class="navigation-control"
+          onclick={() => showScreen('review')}
+        >
+          {messages.pdf.backToReview}
+        </button>
+      </header>
+      <div class="export-settings">
+        <label for="game-name">{messages.pdf.gameName}</label>
+        <input
+          id="game-name"
+          type="text"
+          bind:value={gameName}
+          aria-describedby="game-name-help"
+        />
+        <p id="game-name-help">{messages.pdf.gameNameHelp}</p>
+        <label for="card-size">{messages.pdf.cardSize}</label>
+        <input
+          id="card-size"
+          type="number"
+          min="0"
+          max="190"
+          step="any"
+          bind:value={cardSize}
+          aria-invalid={!printLayout}
+          aria-describedby="card-size-help"
+        />
+        <p id="card-size-help">{messages.pdf.cardSizeHelp}</p>
+        {#if printLayout}
+          <p>
+            {messages.pdf.capacity(
+              printLayout.columns,
+              printLayout.rows,
+              printLayout.cardsPerSheet,
+            )}
+          </p>
+        {/if}
+        {#if !printLayout}<p class="error" role="alert">
+            {messages.pdf.invalidSize}
+          </p>{/if}
+        <label for="duplex-mode">{messages.pdf.duplexMode}</label>
+        <select id="duplex-mode" bind:value={duplexMode}>
+          <option value="long-edge">{messages.pdf.longEdge}</option>
+          <option value="short-edge">{messages.pdf.shortEdge}</option>
+        </select>
+      </div>
+      {#if templatePreviews}
+        <TemplateEditor
+          {templates}
+          preset={templatePreset}
+          previews={templatePreviews}
+          onPresetChange={(preset) => {
+            templatePreset = preset;
+            templates = preset.templates;
+          }}
+          onChange={(face, value) => {
+            templates = { ...templates, [face]: value };
+          }}
+        />
+      {/if}
+      <PdfExport
+        cards={exportCards}
+        {gameName}
+        {templates}
+        settings={printSettings}
+        templatesValid={templatePreviews?.information.ok === true &&
+          templatePreviews.qr.ok}
+      />
+    </section>
+  {:else if screen === 'review' && loaded}
     <section class="catalog" aria-labelledby="review-title">
       <header class="selection-header">
         <h2 id="review-title" tabindex="-1" bind:this={screenHeading}>
@@ -155,6 +283,7 @@
         rows={reviewRows}
         onEdit={editReviewCard}
         onInclude={includeReviewCard}
+        onExport={configureExport}
       />
     </section>
   {:else if screen === 'selection' && loaded}
@@ -434,6 +563,49 @@
   .catalog {
     display: grid;
     gap: 1rem;
+  }
+
+  .export-settings {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--surface);
+  }
+
+  .export-settings input,
+  .export-settings select {
+    width: 100%;
+    max-width: 32rem;
+    min-width: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    background: var(--surface-muted);
+    color: inherit;
+    font: inherit;
+  }
+
+  .export-settings select {
+    appearance: none;
+    padding-right: 2rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--accent) 50%),
+      linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+    background-position:
+      right 1rem center,
+      right 0.7rem center;
+    background-size: 0.3rem 0.3rem;
+    background-repeat: no-repeat;
+  }
+
+  .export-settings p {
+    color: var(--muted);
+  }
+
+  .export-settings .error {
+    color: #ffb8c6;
   }
 
   .summary {

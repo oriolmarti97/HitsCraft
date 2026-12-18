@@ -41,13 +41,31 @@ Choose **Detect duplicates** to list repeated Spotify IDs among included review 
 
 ## Printable cards
 
-Choose **Download card PDF** in the review screen to export the currently included rows in their displayed order, using the edited song, artist, and year. Each square card has the review information on one face and a QR code on the other. The QR encodes `https://www.hitstergame.com/es/{sku}/{CardNumber}`, preserving the original card number and leading zeroes.
+Choose **Configure export** in the review screen to open the export settings for the currently included rows in their displayed order. Enter a **Game name** to print it through `{{gameName}}`. The original collection name is available separately through `{{collectionName}}`. Leaving the game name blank produces an empty `{{gameName}}` value. Use **Back to review** to adjust the cards. The game name is retained while navigating and cleared when importing a new valid file.
 
-The initial template uses A4 portrait paper, 60 × 60 mm cards, and a centered 3 × 4 grid (12 cards per sheet). QR codes are 32 × 32 mm including a four-module quiet zone. Each sheet has an information page followed by a QR page with horizontally mirrored positions for long-edge duplex printing. Partially filled sheets keep the empty positions aligned. Light borders mark the cutting lines.
+Choose **Download card PDF** on the configuration screen to export using the edited song, artist, and year. Each square card has the review information on one face and a QR code on the other. The QR encodes `https://www.hitstergame.com/es/{sku}/{CardNumber}`, preserving the original collection SKU, card number, and leading zeroes.
 
-Print at **100% / actual size**, on **A4**, with **double-sided, long-edge flipping**. The PDF requests these viewer preferences, and the print dialog must use the same settings. Physical alignment depends on the printer. Information faces are rendered at 300 dpi using browser fonts to support Unicode text, while QR modules are vector graphics. Extremely long text that cannot fit causes an export error.
+Choose the **Card size (mm)** as the side length of each square card. A4 portrait sheets use a centered grid with a minimum 10 mm margin, and the capacity updates automatically. For example, 60 mm cards fit 12 per sheet and 70 mm cards fit 6. Enter a finite positive size up to 190 mm. The SVG designs scale proportionally to the selected physical size and rasterize at 300 dpi.
 
-`src/printing/layout.ts` contains the initial geometry and duplex placement, `template.ts` renders the information face, and `pdf.ts` assembles the sheets. These modules isolate the future paper, QR, duplex, and template settings. PDF generation runs locally using the application assets already loaded in the browser.
+Choose **Double-sided printing** with either **Flip on long edge** or **Flip on short edge**. Each sheet has an information page followed by a QR page. The back positions mirror horizontally for long-edge flipping and vertically for short-edge flipping. Partially filled sheets keep the empty positions aligned. Light borders mark the cutting lines. The defaults are 60 mm cards and long-edge flipping.
+
+Print at **100% / actual size**, on **A4**, with the **same duplex mode** chosen in the export configuration. The PDF requests these viewer preferences, and the print dialog must use the same settings. Physical alignment depends on the printer. Both SVG faces use browser fonts to support Unicode text.
+
+`src/printing/layout.ts` contains the sheet geometry and duplex placement, `svg-templates.ts` defines and validates the templates, `template.ts` renders each face, and `pdf.ts` assembles the sheets. PDF generation runs locally using the application assets already loaded in the browser.
+
+## SVG templates
+
+Choose a **Template pair** in the export configuration to load both SVG faces. **Plum & teal** is the original design, and **Midnight & gold** offers a navy information face and a gold QR face. Changing the selection replaces both editors, including any edits.
+
+The information and QR faces remain independently editable, each with a live preview using the first included card. Each **Reset template** button restores that face from the selected pair. The selected pair and SVG edits survive navigation and reset to the original design when importing a new valid file. Built-in pairs are defined in `src/printing/template-presets.ts`, with their displayed names in `src/locales/en.ts`.
+
+The default information face has a plum gradient with the artist at the top, a large centered year, the song underneath, and the game name in small type at the bottom left. The QR face uses a separate teal gradient and a white frame around the code. The editor includes an **Available placeholders** reference with descriptions of every field, including identifiers omitted from the default design.
+
+The default `viewBox="0 0 60 60"` defines a 60 × 60 design that scales to the chosen card size. At a 60 mm card size, one design unit corresponds to one millimeter. Change positions, text sizes, colors, shapes, or gradients using SVG attributes. Use `tspan` for explicit line breaks and `textLength` with `lengthAdjust` to fit longer text. Text layout follows the SVG source. Review the preview when changing typography or placing text near the edges.
+
+Available placeholders are `{{song}}`, `{{author}}`, `{{year}}`, `{{gameName}}`, `{{collectionName}}`, `{{collectionSku}}`, `{{cardNumber}}`, `{{spotifyId}}`, and `{{qr}}`. `{{collectionName}}` and `{{collectionSku}}` come from the original collection, while `{{gameName}}` is shared across the exported cards. Card values are XML-escaped. `{{qr}}` inserts a QR in a unit square, including its white quiet zone. The default QR face places it inside a nested SVG at `x="14" y="14" width="32" height="32"`. Adjust that nested SVG to move or resize it.
+
+Supported elements include `svg`, `g`, basic shapes, paths, `text`, `tspan`, `title`, `desc`, gradients, clipping paths, and local `use` references. Use presentation attributes such as `fill`, `stroke`, `font-family`, and `font-size` for styling. Templates are validated before previewing or exporting. Scripts, event handlers, HTML, stylesheets, inline `style`, and external resources are rejected. Font families use fonts available in the browser. The preview and PDF share the same validated SVG rendering.
 
 `pdf-lib` (MIT) creates the PDF, including precise page dimensions and print preferences. `qrcode` (MIT) encodes the QR modules. Both run in the browser. [pdf-lib documentation](https://pdf-lib.js.org/), [qrcode documentation](https://github.com/soldair/node-qrcode)
 
@@ -67,3 +85,5 @@ npm run test:e2e
 ```
 
 `npm run build` generates the static site in `dist/`. Run `npm run preview` to serve the build locally.
+
+Playwright builds and serves the application with an explicit `/` base so the tests remain independent of the deployment path configured in Vite.
