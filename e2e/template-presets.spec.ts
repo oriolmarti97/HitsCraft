@@ -33,6 +33,51 @@ test('loads template pairs, preserves edits, and resets each face to the selecte
   const qr = page.getByRole('textbox', { name: 'QR face SVG', exact: true });
   const originalInformation = await information.inputValue();
   const originalQr = await qr.inputValue();
+  const informationPreview = page.getByRole('img', {
+    name: 'Information face preview',
+  });
+  const qrPreview = page.getByRole('img', { name: 'QR face preview' });
+  const originalInformationPreview =
+    (await informationPreview.getAttribute('src')) ?? '';
+  const originalQrPreview = (await qrPreview.getAttribute('src')) ?? '';
+  const previewColors = () =>
+    informationPreview.evaluate((image) => {
+      const url = image.getAttribute('src') ?? '';
+      const svg = decodeURIComponent(url.slice(url.indexOf(',') + 1));
+      const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
+      return [...document.querySelectorAll('stop')].map((stop) =>
+        stop.getAttribute('stop-color'),
+      );
+    });
+  const originalColors = await previewColors();
+
+  await page
+    .getByRole('button', { name: 'Back to review', exact: true })
+    .click();
+  const year = page.getByRole('textbox', {
+    name: 'Year, card 00001',
+    exact: true,
+  });
+  const originalYear = await year.inputValue();
+  await year.fill('1999');
+  await configure.click();
+  await expect(information).toHaveValue(originalInformation);
+  await expect.poll(previewColors).not.toEqual(originalColors);
+  await expect(informationPreview).not.toHaveAttribute(
+    'src',
+    originalInformationPreview,
+  );
+  await expect(qrPreview).toHaveAttribute('src', originalQrPreview);
+  await page
+    .getByRole('button', { name: 'Back to review', exact: true })
+    .click();
+  await year.fill(originalYear);
+  await configure.click();
+  await expect.poll(previewColors).toEqual(originalColors);
+  await expect(informationPreview).toHaveAttribute(
+    'src',
+    originalInformationPreview,
+  );
   await expect(picker).toHaveValue('plum-teal');
   await expect(picker.getByRole('option')).toHaveText([
     'Plum & teal',

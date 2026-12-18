@@ -120,7 +120,25 @@ export const messages = {
       'Edit each face as static SVG. The default viewBox is a 60 × 60 design that scales to the chosen card size. Previews use the first included card. Use presentation attributes for styling and tspan elements for line breaks.',
     placeholderTitle: 'Available placeholders',
     placeholderHelp:
-      'Use these fields on either face, including fields omitted from the default designs. Place {{qr}} inside an SVG element to position and size the generated code.',
+      'Use these fields on either face. Place {{qr}} inside an SVG element to position and size the generated code.',
+    advancedTitle: 'Advanced',
+    calculationsTitle: 'Calculations',
+    advancedHelp:
+      'Use {{= expression}} in your SVG to calculate a numeric value. Expressions support year, cardNumber, numbers, parentheses, unary signs and +, -, *, / or %. Empty or nonnumeric values count as zero. Invalid calculations, including division by zero, prevent export.',
+    advancedExamples: [
+      {
+        description: 'Vary a background hue by year and card number:',
+        code: 'fill="hsl({{= (year * 17 + cardNumber % 31) % 360}}, 44%, 18%)"',
+      },
+      {
+        description: 'Display the number of years since 1900:',
+        code: '<text>{{= year - 1900 }}</text>',
+      },
+      {
+        description: 'Vary a circle’s radius by card number:',
+        code: '<circle r="{{= 5 + cardNumber % 4}}" />',
+      },
+    ],
     placeholderColumn: 'Placeholder',
     replacementColumn: 'Replaced with',
     placeholders: [
@@ -165,6 +183,8 @@ export const messages = {
       face === 'information' ? 'Information face preview' : 'QR face preview',
     reset: 'Reset template',
     errors: {
+      invalidFormula: () =>
+        'Invalid formula. Use numbers, year, cardNumber, parentheses and +, -, *, / or %.',
       invalidSvg: () =>
         'Enter valid SVG with an SVG namespace and a viewBox with positive dimensions.',
       unsupportedElement: (name: string) =>
