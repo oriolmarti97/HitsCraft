@@ -122,6 +122,10 @@ test('imports a local catalog and selects cards across gamesets', async ({
     name: 'Select all',
     exact: true,
   });
+  const reviewButton = page.getByRole('button', {
+    name: 'Review selected cards',
+  });
+  await expect(reviewButton).toBeDisabled();
   const selectTemazos = page.getByRole('checkbox', {
     name: 'Select collection Hitster Original - Temazos',
   });
@@ -219,4 +223,56 @@ test('imports a local catalog and selects cards across gamesets', async ({
       }),
     )
     .toBe(true);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await bonaNit.check();
+  await reviewButton.click();
+  const review = page.getByRole('table', { name: 'Review cards' });
+  await expect(review.getByRole('rowheader')).toHaveText(['00334', '009']);
+  await expect(review.getByRole('checkbox', { checked: true })).toHaveCount(2);
+
+  const song = review.getByRole('textbox', {
+    name: 'Song, card 00334',
+    exact: true,
+  });
+  const artist = review.getByRole('textbox', {
+    name: 'Artist, card 00334',
+    exact: true,
+  });
+  const year = review.getByRole('textbox', {
+    name: 'Year, card 00334',
+    exact: true,
+  });
+  await song.fill('Edited song');
+  await artist.fill('Edited artist');
+  await year.fill('2001');
+  const summerIncluded = review.getByRole('checkbox', {
+    name: 'Include card 009',
+    exact: true,
+  });
+  await summerIncluded.uncheck();
+
+  await page.getByRole('button', { name: 'Back to selection' }).click();
+  await expect(jamaican).toBeChecked();
+  await expect(bonaNit).toBeChecked();
+  await newReligion.check();
+  await reviewButton.click();
+  await expect(review.getByRole('rowheader')).toHaveText([
+    '00334',
+    '009',
+    '009',
+  ]);
+  await expect(song).toHaveValue('Edited song');
+  await expect(artist).toHaveValue('Edited artist');
+  await expect(year).toHaveValue('2001');
+  await expect(
+    review.getByRole('row').filter({ hasText: 'Estiu' }).getByRole('checkbox'),
+  ).not.toBeChecked();
+  await expect(review.getByRole('checkbox', { checked: true })).toHaveCount(2);
+
+  await page.getByRole('button', { name: 'Back to selection' }).click();
+  await jamaican.uncheck();
+  await reviewButton.click();
+  await expect(review.getByRole('rowheader')).toHaveText(['009', '009']);
+  await expect(song).toHaveCount(0);
 });

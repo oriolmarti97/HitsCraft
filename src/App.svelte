@@ -9,9 +9,13 @@
   } from './catalog';
   import GamesetTable from './GamesetTable.svelte';
   import JsonFormat from './JsonFormat.svelte';
+  import ReviewTable, {
+    type ReviewRow,
+    type EditableField,
+  } from './ReviewTable.svelte';
   import { formatNumber, locale, messages } from './locales/en';
 
-  type Screen = 'import' | 'selection';
+  type Screen = 'import' | 'selection' | 'review';
 
   const dateFormatter = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
@@ -24,6 +28,7 @@
     readonly catalog: Catalog;
   } | null>(null);
   const selectedCards = new SvelteSet<Card>();
+  let reviewRows = $state.raw<readonly ReviewRow[]>([]);
   let screen = $state<Screen>('import');
   let screenHeading = $state<HTMLHeadingElement>();
   let error = $state('');
@@ -50,6 +55,39 @@
     }
   }
 
+  function reviewSelection() {
+    const previousRows = new Map(reviewRows.map((row) => [row.source, row]));
+    reviewRows =
+      loaded?.catalog.gamesets.flatMap((gameset) =>
+        gameset.cards
+          .filter((card) => selectedCards.has(card))
+          .map(
+            (card) =>
+              previousRows.get(card) ?? {
+                source: card,
+                gameset,
+                card: { ...card },
+                included: true,
+              },
+          ),
+      ) ?? [];
+    void showScreen('review');
+  }
+
+  function editReviewCard(source: Card, field: EditableField, value: string) {
+    reviewRows = reviewRows.map((row) =>
+      row.source === source
+        ? { ...row, card: { ...row.card, [field]: value } }
+        : row,
+    );
+  }
+
+  function includeReviewCard(source: Card, included: boolean) {
+    reviewRows = reviewRows.map((row) =>
+      row.source === source ? { ...row, included } : row,
+    );
+  }
+
   async function importFile(
     event: Event & { currentTarget: HTMLInputElement },
   ) {
@@ -69,6 +107,7 @@
       if (currentImport === importId) {
         loaded = { name: file.name, catalog };
         selectedCards.clear();
+        reviewRows = [];
         await showScreen('selection');
       }
     } catch (problem) {
@@ -98,7 +137,27 @@
 </header>
 
 <main class="container">
-  {#if screen === 'selection' && loaded}
+  {#if screen === 'review' && loaded}
+    <section class="catalog" aria-labelledby="review-title">
+      <header class="selection-header">
+        <h2 id="review-title" tabindex="-1" bind:this={screenHeading}>
+          {messages.review.title}
+        </h2>
+        <button
+          type="button"
+          class="navigation-control"
+          onclick={() => showScreen('selection')}
+        >
+          {messages.import.backToSelection}
+        </button>
+      </header>
+      <ReviewTable
+        rows={reviewRows}
+        onEdit={editReviewCard}
+        onInclude={includeReviewCard}
+      />
+    </section>
+  {:else if screen === 'selection' && loaded}
     {@const updatedAt = new Date(loaded.catalog.updatedOn * 1000)}
     <section class="catalog" aria-labelledby="selection-title">
       <header class="selection-header">
@@ -110,13 +169,23 @@
             {messages.import.opened(loaded.name)}
           </p>
         </div>
-        <button
-          type="button"
-          class="navigation-control"
-          onclick={() => showScreen('import')}
-        >
-          {messages.selection.changeFile}
-        </button>
+        <div class="import-actions">
+          <button
+            type="button"
+            class="navigation-control"
+            onclick={() => showScreen('import')}
+          >
+            {messages.selection.changeFile}
+          </button>
+          <button
+            type="button"
+            class="navigation-control primary"
+            disabled={selectedCards.size === 0}
+            onclick={reviewSelection}
+          >
+            {messages.review.continue}
+          </button>
+        </div>
       </header>
 
       <dl class="summary">
@@ -303,6 +372,11 @@
   .navigation-control:disabled {
     opacity: 0.6;
     cursor: default;
+  }
+
+  .navigation-control.primary {
+    background: var(--accent);
+    color: var(--accent-text);
   }
 
   .upload-control {

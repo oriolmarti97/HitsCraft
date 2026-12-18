@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Card, Gameset } from './catalog';
   import { locale, messages } from './locales/en';
+  import { spotifyTrackUrl } from './spotify';
 
   const columns = [
     { key: 'selected', label: messages.selection.column },
@@ -59,16 +60,6 @@
           ? 'descending'
           : 'ascending',
     };
-  }
-
-  function spotifyTrackUrl(id: string): string | undefined {
-    if (!id) return;
-
-    try {
-      return `https://open.spotify.com/track/${encodeURIComponent(id)}`;
-    } catch {
-      return undefined;
-    }
   }
 </script>
 

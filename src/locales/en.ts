@@ -51,6 +51,14 @@ export const messages = {
     spotify: 'Spotify ID',
     empty: 'This collection contains no cards.',
   },
+  review: {
+    continue: 'Review selected cards',
+    title: 'Review cards',
+    include: 'Include',
+    collection: 'Collection',
+    fieldLabel: (field: string, number: string) => `${field}, card ${number}`,
+    includeLabel: (number: string) => `Include card ${number}`,
+  },
 };
 
 export const formatNumber = (value: number) => numberFormatter.format(value);

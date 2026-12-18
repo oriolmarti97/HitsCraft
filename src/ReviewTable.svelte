@@ -1,0 +1,260 @@
+<script module lang="ts">
+  import type { Card, Gameset } from './catalog';
+
+  export type EditableField = 'song' | 'author' | 'year';
+
+  export interface ReviewRow {
+    readonly source: Card;
+    readonly gameset: Gameset;
+    readonly card: Card;
+    readonly included: boolean;
+  }
+</script>
+
+<script lang="ts">
+  import { locale, messages } from './locales/en';
+  import { spotifyTrackUrl } from './spotify';
+
+  let {
+    rows,
+    onEdit,
+    onInclude,
+  }: {
+    rows: readonly ReviewRow[];
+    onEdit: (source: Card, field: EditableField, value: string) => void;
+    onInclude: (source: Card, included: boolean) => void;
+  } = $props();
+
+  const fields = [
+    { key: 'song', label: messages.gameset.song },
+    { key: 'author', label: messages.gameset.author },
+    { key: 'year', label: messages.gameset.year },
+  ] as const;
+
+  const columns = [
+    { key: 'included', label: messages.review.include },
+    { key: 'collection', label: messages.review.collection },
+    { key: 'number', label: messages.gameset.number },
+    ...fields,
+    { key: 'spotifyId', label: messages.gameset.spotify },
+  ] as const;
+  type SortColumn = (typeof columns)[number]['key'];
+  type SortDirection = 'ascending' | 'descending';
+
+  const compareText = new Intl.Collator(locale).compare;
+  const compareNumeric = new Intl.Collator(locale, { numeric: true }).compare;
+  let sort = $state<{ column: SortColumn; direction: SortDirection } | null>(
+    null,
+  );
+  const displayedRows = $derived.by(() => {
+    if (!sort) return rows;
+
+    const { column, direction } = sort;
+    const compare =
+      column === 'number' || column === 'year' ? compareNumeric : compareText;
+    const multiplier = direction === 'ascending' ? 1 : -1;
+
+    return [...rows].sort((left, right) => {
+      if (column === 'included') {
+        return multiplier * (Number(left.included) - Number(right.included));
+      }
+
+      const leftValue =
+        column === 'collection' ? left.gameset.name : left.card[column];
+      const rightValue =
+        column === 'collection' ? right.gameset.name : right.card[column];
+      return multiplier * compare(leftValue, rightValue);
+    });
+  });
+
+  function sortBy(column: SortColumn) {
+    sort = {
+      column,
+      direction:
+        sort?.column === column && sort.direction === 'ascending'
+          ? 'descending'
+          : 'ascending',
+    };
+  }
+</script>
+
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to focus the horizontally scrollable table.) -->
+<div
+  class="table-scroll"
+  role="region"
+  aria-label={messages.review.title}
+  tabindex="0"
+>
+  <table aria-label={messages.review.title}>
+    <thead>
+      <tr>
+        {#each columns as column (column.key)}
+          <th
+            scope="col"
+            aria-sort={sort?.column === column.key ? sort.direction : undefined}
+          >
+            <button
+              type="button"
+              class="sort-button"
+              onclick={() => sortBy(column.key)}
+            >
+              <span>{column.label}</span>
+              <span class="sort-indicator" aria-hidden="true"></span>
+            </button>
+          </th>
+        {/each}
+      </tr>
+    </thead>
+    <tbody>
+      {#each displayedRows as row (row.source)}
+        {@const trackUrl = spotifyTrackUrl(row.card.spotifyId)}
+        <tr>
+          <td>
+            <input
+              type="checkbox"
+              checked={row.included}
+              aria-label={messages.review.includeLabel(row.card.number)}
+              onchange={(event) =>
+                onInclude(row.source, event.currentTarget.checked)}
+            />
+          </td>
+          <td class="collection">
+            {row.gameset.name}<br /><code>{row.gameset.sku}</code>
+          </td>
+          <th scope="row"><code>{row.card.number}</code></th>
+          {#each fields as field (field.key)}
+            <td>
+              <input
+                type="text"
+                class:year={field.key === 'year'}
+                aria-label={messages.review.fieldLabel(
+                  field.label,
+                  row.card.number,
+                )}
+                value={row.card[field.key]}
+                oninput={(event) =>
+                  onEdit(row.source, field.key, event.currentTarget.value)}
+              />
+            </td>
+          {/each}
+          <td>
+            {#if trackUrl}
+              <a href={trackUrl} target="_blank" rel="noopener noreferrer">
+                <code>{row.card.spotifyId}</code>
+              </a>
+            {:else}
+              <code>{row.card.spotifyId}</code>
+            {/if}
+          </td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .table-scroll {
+    min-width: 0;
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  thead {
+    background: var(--surface-muted);
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .sort-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .sort-button:hover,
+  th[aria-sort] .sort-button {
+    color: var(--accent);
+  }
+
+  .sort-indicator {
+    display: grid;
+    gap: 2px;
+  }
+
+  .sort-indicator::before,
+  .sort-indicator::after {
+    border-inline: 0.2rem solid transparent;
+    content: '';
+  }
+
+  .sort-indicator::before {
+    border-bottom: 0.25rem solid currentColor;
+  }
+
+  .sort-indicator::after {
+    border-top: 0.25rem solid currentColor;
+  }
+
+  th[aria-sort='ascending'] .sort-indicator::after,
+  th[aria-sort='descending'] .sort-indicator::before {
+    opacity: 0.35;
+  }
+
+  th,
+  td {
+    padding: 0.75rem 1rem;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  tbody tr {
+    border-top: 1px solid var(--border);
+  }
+
+  .collection {
+    min-width: 10rem;
+    max-width: 16rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .collection code {
+    color: var(--muted);
+  }
+
+  input[type='text'] {
+    width: 100%;
+    min-width: 12rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    background: var(--surface-muted);
+    color: inherit;
+    font: inherit;
+  }
+
+  input.year {
+    min-width: 5rem;
+    width: 5rem;
+  }
+
+  a,
+  tbody th {
+    color: var(--accent);
+  }
+</style>
