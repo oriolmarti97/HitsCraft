@@ -49,6 +49,8 @@ Choose **Download card PDF** on the configuration screen to export using the edi
 
 Choose the **Card size (mm)** as the side length of each square card. A4 portrait sheets use a centered grid with a minimum 10 mm margin, and the capacity updates automatically. For example, 60 mm cards fit 12 per sheet and 70 mm cards fit 6. Enter a finite positive size up to 190 mm. The SVG designs scale proportionally to the selected physical size and rasterize at 300 dpi.
 
+Set **Space between cards (mm)** to add a horizontal and vertical gap for cutting. The grid remains centered, and capacity adjusts to the selected size and gap. For example, 60 mm cards with a 6 mm gap fit 8 per sheet. The default gap is 0 mm. The gap applies to both sides and is retained while navigating; importing a new valid file restores the default.
+
 Choose **Double-sided printing** with either **Flip on long edge** or **Flip on short edge**. Each sheet has an information page followed by a QR page. The back positions mirror horizontally for long-edge flipping and vertically for short-edge flipping. Partially filled sheets keep the empty positions aligned. Light borders mark the cutting lines. The defaults are 60 mm cards and long-edge flipping.
 
 Print at **100% / actual size**, on **A4**, with the **same duplex mode** chosen in the export configuration. The PDF requests these viewer preferences, and the print dialog must use the same settings. Physical alignment depends on the printer. Both SVG faces use browser fonts to support Unicode text.

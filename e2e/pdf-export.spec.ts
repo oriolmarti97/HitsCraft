@@ -95,6 +95,12 @@ test('exports edited included cards offline in paired A4 sheets', async ({ page 
     exact: true,
   });
   await expect(cardSize).toHaveValue('60');
+  const cardGap = page.getByRole('spinbutton', {
+    name: 'Space between cards (mm)',
+    exact: true,
+  });
+  await expect(cardGap).toHaveValue('0');
+  await cardGap.fill('5');
   await cardSize.fill('70');
   await duplexMode.selectOption('short-edge');
   const informationCode = page.getByRole('textbox', {
@@ -142,6 +148,7 @@ test('exports edited included cards offline in paired A4 sheets', async ({ page 
   await configure.click();
   await expect(gameName).toHaveValue('My game');
   await expect(cardSize).toHaveValue('70');
+  await expect(cardGap).toHaveValue('5');
   await expect(duplexMode).toHaveValue('short-edge');
   await expect(informationCode).toHaveValue(customInformation);
   await expect(qrCode).toHaveValue(customQr);
@@ -174,6 +181,11 @@ test('exports edited included cards offline in paired A4 sheets', async ({ page 
   await cardSize.fill('191');
   await expect(downloadButton).toBeDisabled();
   await cardSize.fill('60');
+  await cardGap.fill('-1');
+  await expect(downloadButton).toBeDisabled();
+  await cardGap.fill('');
+  await expect(downloadButton).toBeDisabled();
+  await cardGap.fill('0');
   await duplexMode.selectOption('long-edge');
   const longEdgeDownload = page.waitForEvent('download');
   await downloadButton.click();

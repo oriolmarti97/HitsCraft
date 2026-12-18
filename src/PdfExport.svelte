@@ -23,7 +23,9 @@
     templatesValid: boolean;
     settings: PrintSettings;
   } = $props();
-  const layout = $derived(createPrintLayout(settings.cardSize));
+  const layout = $derived(
+    createPrintLayout(settings.cardSize, settings.cardGap),
+  );
   let generating = $state(false);
   let error = $state('');
   let download = $state<{ url: string } | null>(null);

@@ -46,12 +46,16 @@
   let exportCards = $state.raw<readonly PrintableCard[]>([]);
   let gameName = $state('');
   let cardSize = $state<number | undefined>(defaultPrintSettings.cardSize);
+  let cardGap = $state<number | undefined>(defaultPrintSettings.cardGap);
   let duplexMode = $state<DuplexMode>(defaultPrintSettings.duplexMode);
   const printSettings = $derived({
     cardSize: cardSize ?? Number.NaN,
+    cardGap: cardGap ?? Number.NaN,
     duplexMode,
   });
-  const printLayout = $derived(createPrintLayout(cardSize));
+  const printLayout = $derived(
+    createPrintLayout(cardSize, cardGap ?? Number.NaN),
+  );
   let templatePreset = $state.raw<TemplatePreset>(defaultTemplatePreset);
   let templates = $state.raw<CardTemplates>(defaultTemplatePreset.templates);
   const templatePreviews = $derived.by(() => {
@@ -157,6 +161,7 @@
         exportCards = [];
         gameName = '';
         cardSize = defaultPrintSettings.cardSize;
+        cardGap = defaultPrintSettings.cardGap;
         duplexMode = defaultPrintSettings.duplexMode;
         templatePreset = defaultTemplatePreset;
         templates = defaultTemplatePreset.templates;
@@ -224,6 +229,19 @@
           aria-describedby="card-size-help"
         />
         <p id="card-size-help">{messages.pdf.cardSizeHelp}</p>
+        <label for="card-gap">{messages.pdf.cardGap}</label>
+        <input
+          id="card-gap"
+          type="number"
+          min="0"
+          step="any"
+          bind:value={cardGap}
+          aria-describedby="card-gap-help"
+          aria-invalid={cardGap === undefined ||
+            !Number.isFinite(cardGap) ||
+            cardGap < 0}
+        />
+        <p id="card-gap-help">{messages.pdf.cardGapHelp}</p>
         {#if printLayout}
           <p>
             {messages.pdf.capacity(
@@ -234,7 +252,7 @@
           </p>
         {/if}
         {#if !printLayout}<p class="error" role="alert">
-            {messages.pdf.invalidSize}
+            {messages.pdf.invalidLayout}
           </p>{/if}
         <label for="duplex-mode">{messages.pdf.duplexMode}</label>
         <select id="duplex-mode" bind:value={duplexMode}>
