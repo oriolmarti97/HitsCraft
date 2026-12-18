@@ -97,10 +97,13 @@ export const messages = {
     cardSize: 'Card size (mm)',
     cardSizeHelp:
       'Side length of each square card. The SVG designs scale to this size. Cards are centered on A4 with at least 10 mm of margin.',
+    cardGap: 'Space between cards (mm)',
+    cardGapHelp:
+      'Space between adjacent cards, horizontally and vertically. Enter 0 for no space.',
     capacity: (columns: number, rows: number, total: number) =>
       `${numberFormatter.format(columns)} × ${numberFormatter.format(rows)} grid · ${numberFormatter.format(total)} cards per A4 sheet.`,
-    invalidSize:
-      'Enter a finite size greater than 0 and no larger than 190 mm that fits the A4 grid.',
+    invalidLayout:
+      'Enter a finite card size greater than 0 and no larger than 190 mm, and a finite space between cards of at least 0 mm.',
     duplexMode: 'Double-sided printing',
     longEdge: 'Flip on long edge',
     shortEdge: 'Flip on short edge',

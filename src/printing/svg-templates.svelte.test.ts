@@ -17,7 +17,10 @@ const item = {
 };
 
 test('renders XHTML text in the exported card image', async () => {
-  const withText = await renderCardFace(item, defaultTemplatePreset.templates.information);
+  const withText = await renderCardFace(
+    item,
+    defaultTemplatePreset.templates.information,
+  );
   const withoutText = await renderCardFace(
     { ...item, card: { ...item.card, song: '', author: '' } },
     defaultTemplatePreset.templates.information,
@@ -262,7 +265,10 @@ test('reports invalid SVG and unknown placeholders', () => {
   ).toThrow(SvgTemplateError);
   expect(() =>
     buildCardSvg(
-      defaultTemplatePreset.templates.information.replace('{{song}}', '{{missing}}'),
+      defaultTemplatePreset.templates.information.replace(
+        '{{song}}',
+        '{{missing}}',
+      ),
       item,
     ),
   ).toThrow(new SvgTemplateError('unknownPlaceholder', 'missing'));

@@ -34,7 +34,7 @@ export async function generateCardPdf(
   settings: PrintSettings = defaultPrintSettings,
 ): Promise<Uint8Array<ArrayBuffer>> {
   if (cards.length === 0) throw new Error('No cards to print');
-  const printLayout = createPrintLayout(settings.cardSize);
+  const printLayout = createPrintLayout(settings.cardSize, settings.cardGap);
   if (
     !printLayout ||
     !['long-edge', 'short-edge'].includes(settings.duplexMode)

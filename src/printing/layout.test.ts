@@ -60,6 +60,41 @@ describe('print layout', () => {
     expect(createPrintLayout(190)?.cardsPerSheet).toBe(1);
   });
 
+  it.each(['long-edge', 'short-edge'] as const)(
+    'spaces and aligns cards for %s printing',
+    (mode) => {
+      const layout = createPrintLayout(60, 6);
+      if (!layout) throw new Error('Expected a valid layout');
+      expect([layout.columns, layout.rows, layout.cardsPerSheet]).toEqual([
+        2, 4, 8,
+      ]);
+      const first = cardPosition(0, 'information', layout, mode);
+      const next = cardPosition(1, 'information', layout, mode);
+      const below = cardPosition(2, 'information', layout, mode);
+      expect(next.x - first.x - layout.cardSize).toBe(6);
+      expect(below.y - first.y - layout.cardSize).toBe(6);
+      for (let index = 0; index < layout.cardsPerSheet; index += 1) {
+        const front = cardPosition(index, 'information', layout, mode);
+        const back = cardPosition(index, 'qr', layout, mode);
+        if (mode === 'long-edge') {
+          expect(front.x + back.x + 60).toBeCloseTo(layout.paperWidth);
+          expect(front.y).toBe(back.y);
+        } else {
+          expect(front.y + back.y + 60).toBeCloseTo(layout.paperHeight);
+          expect(front.x).toBe(back.x);
+        }
+      }
+    },
+  );
+
+  it('handles fractional spacing, single-card grids and invalid spacing', () => {
+    expect(createPrintLayout(60, 0)?.cardsPerSheet).toBe(12);
+    expect(createPrintLayout(60, 0.5)?.cardsPerSheet).toBe(12);
+    expect(createPrintLayout(190, 500)?.cardsPerSheet).toBe(1);
+    for (const gap of [-1, Number.NaN, Number.POSITIVE_INFINITY])
+      expect(createPrintLayout(60, gap)).toBeNull();
+  });
+
   it.each([
     undefined,
     0,
