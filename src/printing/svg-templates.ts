@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { evaluateFormula } from './formula';
 import { cardRasterSize, defaultPrintSettings, hitsterCardUrl, type PrintableCard } from './layout';
 
 export interface CardTemplates {
@@ -10,8 +11,8 @@ export const defaultTemplates: CardTemplates = {
   information: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">
   <defs>
     <linearGradient id="information-background" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#31204f" />
-      <stop offset="1" stop-color="#792f64" />
+      <stop offset="0" stop-color="hsl({{= (year * 17 + cardNumber % 31) % 360}}, 44%, 18%)" />
+      <stop offset="1" stop-color="hsl({{= (year * 17 + cardNumber % 31 + 18) % 360}}, 44%, 20%)" />
     </linearGradient>
   </defs>
   <rect width="60" height="60" fill="url(#information-background)" />
@@ -43,7 +44,12 @@ export const defaultTemplates: CardTemplates = {
 };
 
 export type TemplateErrorCode =
-  'invalidSvg' | 'unsupportedElement' | 'unsupportedAttribute' | 'externalResource' | 'unknownPlaceholder';
+  | 'invalidSvg'
+  | 'unsupportedElement'
+  | 'unsupportedAttribute'
+  | 'externalResource'
+  | 'invalidFormula'
+  | 'unknownPlaceholder';
 
 export class SvgTemplateError extends Error {
   constructor(
@@ -221,7 +227,24 @@ export function buildCardSvg(template: string, item: PrintableCard, cardSize = d
     spotifyId: item.card.spotifyId,
   };
 
-  const source = template.replace(/{{\s*(\w+)\s*}}/g, (_, field: string) => {
+  const source = template.replace(/{{\s*([^{}]+?)\s*}}/g, (_, content: string) => {
+    const field = content.trim();
+    if (field.startsWith('=')) {
+      try {
+        const numeric = (value: string) => {
+          const number = Number(value.trim());
+          return Number.isFinite(number) ? number : 0;
+        };
+        return String(
+          evaluateFormula(field.slice(1), {
+            year: numeric(item.card.year),
+            cardNumber: numeric(item.card.number),
+          }),
+        );
+      } catch {
+        throw new SvgTemplateError('invalidFormula');
+      }
+    }
     if (field === 'qr') return qrMarkup(item);
     const value = values[field];
     if (value === undefined || !Object.hasOwn(values, field)) throw new SvgTemplateError('unknownPlaceholder', field);

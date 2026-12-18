@@ -70,6 +70,16 @@
       </tbody>
     </table>
   </section>
+  <details class="advanced-guide">
+    <summary>{messages.templates.advancedTitle}</summary>
+    <h4>{messages.templates.calculationsTitle}</h4>
+    <p>{messages.templates.advancedHelp}</p>
+    <ul>
+      {#each messages.templates.advancedExamples as example (example.code)}
+        <li>{example.description} <code>{example.code}</code></li>
+      {/each}
+    </ul>
+  </details>
   <div class="faces">
     {#each faces as face (face)}
       {@const preview = previews[face]}
@@ -138,12 +148,28 @@
     color: inherit;
     font: inherit;
   }
-  .placeholder-guide {
+  .placeholder-guide,
+  .advanced-guide {
     margin-block: 1rem;
     padding: 1rem;
     border: 1px solid var(--border);
     border-radius: 1rem;
     background: var(--surface);
+  }
+  summary {
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .advanced-guide h4 {
+    margin-top: 1rem;
+  }
+  .advanced-guide ul {
+    padding-left: 1.5rem;
+    margin-bottom: 0;
+  }
+  .advanced-guide li {
+    margin-block: 0.75rem;
+    overflow-wrap: anywhere;
   }
   h4 {
     margin: 0;

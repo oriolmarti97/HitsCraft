@@ -55,15 +55,21 @@ Print at **100% / actual size**, on **A4**, with the **same duplex mode** chosen
 
 ## SVG templates
 
-Choose a **Template pair** in the export configuration to load both SVG faces. **Plum & teal** is the original design, and **Midnight & gold** offers a navy information face and a gold QR face. Changing the selection replaces both editors, including any edits.
+Choose a **Template pair** in the export configuration to load both SVG faces. **Plum & teal** uses a gradient information face and a teal QR face. **Midnight & gold** uses a solid information background and a gold QR face. Changing the selection replaces both editors, including any edits.
 
 The information and QR faces remain independently editable, each with a live preview using the first included card. Each **Reset template** button restores that face from the selected pair. The selected pair and SVG edits survive navigation and reset to the original design when importing a new valid file. Built-in pairs are defined in `src/printing/template-presets.ts`, with their displayed names in `src/locales/en.ts`.
 
-The default information face has a plum gradient with the artist at the top, a large centered year, the song underneath, and the game name in small type at the bottom left. The QR face uses a separate teal gradient and a white frame around the code. The editor includes an **Available placeholders** reference with descriptions of every field, including identifiers omitted from the default design.
+Both built-in information faces use colors derived from the reviewed year and original card number. The year determines the base hue, and the card number adds a small variation so cards from the same year stay visually related. The same values always produce the same colors, regardless of sorting or selection. Blank or nonnumeric values also produce deterministic colors. The palette uses dark tones for contrast with the built-in light text. Editing a year updates its card's colors in previews and PDF exports.
+
+The default information face has a gradient with the artist at the top, a large centered year, the song underneath, and the game name in small type at the bottom left. The QR face uses a separate teal gradient and a white frame around the code. The editor includes an **Available placeholders** reference with descriptions of every field, including identifiers omitted from the default design.
 
 The default `viewBox="0 0 60 60"` defines a 60 × 60 design that scales to the chosen card size. At a 60 mm card size, one design unit corresponds to one millimeter. Change positions, text sizes, colors, shapes, or gradients using SVG attributes. Use `tspan` for explicit line breaks and `textLength` with `lengthAdjust` to fit longer text. Text layout follows the SVG source. Review the preview when changing typography or placing text near the edges.
 
 Available placeholders are `{{song}}`, `{{author}}`, `{{year}}`, `{{gameName}}`, `{{collectionName}}`, `{{collectionSku}}`, `{{cardNumber}}`, `{{spotifyId}}`, and `{{qr}}`. `{{collectionName}}` and `{{collectionSku}}` come from the original collection, while `{{gameName}}` is shared across the exported cards. Card values are XML-escaped. `{{qr}}` inserts a QR in a unit square, including its white quiet zone. The default QR face places it inside a nested SVG at `x="14" y="14" width="32" height="32"`. Adjust that nested SVG to move or resize it.
+
+Templates can calculate numeric values using `{{= expression}}`, for example `hsl({{= (year * 17 + cardNumber % 31) % 360}}, 44%, 18%)`. Expressions support `year`, `cardNumber`, numeric constants, parentheses, unary signs and `+`, `-`, `*`, `/`, `%`. Empty or nonnumeric card values are treated as zero. Invalid expressions and division by zero prevent export. The built-in SVGs contain their formulas so they can be edited directly.
+
+Open **Advanced** → **Calculations** in the template editor for more examples, including displaying a calculated year and varying a shape's radius by card number.
 
 Supported elements include `svg`, `g`, basic shapes, paths, `text`, `tspan`, `title`, `desc`, gradients, clipping paths, and local `use` references. Use presentation attributes such as `fill`, `stroke`, `font-family`, and `font-size` for styling. Templates are validated before previewing or exporting. Scripts, event handlers, HTML, stylesheets, inline `style`, and external resources are rejected. Font families use fonts available in the browser. The preview and PDF share the same validated SVG rendering.
 

@@ -45,6 +45,13 @@ test('exports edited included cards offline in paired A4 sheets', async ({ page 
   await expect(page.getByRole('button', { name: 'Download card PDF', exact: true })).toHaveCount(0);
   await configure.click();
   await expect(review).toHaveCount(0);
+  const advanced = page.getByText('Advanced', { exact: true });
+  await expect(page.getByText('Vary a circle’s radius by card number:')).not.toBeVisible();
+  await advanced.click();
+  await expect(page.getByRole('heading', { name: 'Calculations' })).toBeVisible();
+  await expect(page.getByText('Vary a circle’s radius by card number:')).toBeVisible();
+  await expect(page.getByText('<text>{{= year - 1900 }}</text>', { exact: true })).toBeVisible();
+  await advanced.click();
   await expect(page.getByRole('region', { name: 'Available placeholders' }).getByRole('rowheader')).toHaveText([
     '{{song}}',
     '{{author}}',
@@ -82,7 +89,7 @@ test('exports edited included cards offline in paired A4 sheets', async ({ page 
     exact: true,
   });
   const customInformation = (await informationCode.inputValue())
-    .replace('stop-color="#31204f"', 'stop-color="#143b61"')
+    .replace('stop-color="hsl({{= (year * 17 + cardNumber % 31) % 360}}, 44%, 18%)"', 'stop-color="#143b61"')
     .replace('</svg>', '<text x="5" y="58" font-size="1.5" fill="white">{{collectionName}}</text></svg>');
   const customQr = (await qrCode.inputValue()).replace(
     'x="14" y="14" width="32" height="32"',

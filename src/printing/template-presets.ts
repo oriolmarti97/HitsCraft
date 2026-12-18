@@ -16,7 +16,7 @@ export const templatePresets: readonly TemplatePreset[] = [
     id: 'midnight-gold',
     templates: {
       information: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">
-  <rect width="60" height="60" fill="#142338" />
+  <rect width="60" height="60" fill="hsl({{= (year * 17 + cardNumber % 31) % 360}}, 44%, 18%)" />
   <rect x="3" y="3" width="54" height="54" rx="2" fill="none" stroke="#e9c779" stroke-width="0.3" />
   <line x1="22" y1="16" x2="38" y2="16" stroke="#e9c779" stroke-width="0.5" />
   <g font-family="system-ui, sans-serif" text-anchor="middle">
