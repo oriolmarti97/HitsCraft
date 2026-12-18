@@ -67,6 +67,17 @@ export const messages = {
     row: (position: number, song: string, collection: string, sku: string, number: string) =>
       `Row ${numberFormatter.format(position)} · ${song} · ${collection} (${sku}) · Card ${number}`,
   },
+  pdf: {
+    title: 'Print cards',
+    instructions:
+      'A4 · 60 × 60 mm cards · 32 mm QR · 12 cards per sheet. Print double-sided, flip on the long edge, at 100% scale.',
+    download: 'Download card PDF',
+    generating: 'Generating PDF…',
+    ready: 'PDF ready.',
+    downloadAgain: 'Download PDF again',
+    error:
+      'Could not generate the PDF. Check that included cards have a collection SKU and card number, and shorten any unusually long text before trying again.',
+  },
 };
 
 export const formatNumber = (value: number) => numberFormatter.format(value);

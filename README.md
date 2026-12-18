@@ -39,6 +39,18 @@ Click any review column header to sort the table, and click it again to reverse 
 
 Choose **Detect duplicates** to list repeated Spotify IDs among included review rows. Matching is exact and case-sensitive, and empty IDs are skipped. The report identifies each matching row by its position, song, collection, SKU, and card number. Matching rows are also highlighted in the table and labeled **Duplicate**. Once opened, the report and highlights update as you edit or include rows. You decide which rows to keep using the inclusion checkboxes.
 
+## Printable cards
+
+Choose **Download card PDF** in the review screen to export the currently included rows in their displayed order, using the edited song, artist, and year. Each square card has the review information on one face and a QR code on the other. The QR encodes `https://www.hitstergame.com/es/{sku}/{CardNumber}`, preserving the original card number and leading zeroes.
+
+The initial template uses A4 portrait paper, 60 × 60 mm cards, and a centered 3 × 4 grid (12 cards per sheet). QR codes are 32 × 32 mm including a four-module quiet zone. Each sheet has an information page followed by a QR page with horizontally mirrored positions for long-edge duplex printing. Partially filled sheets keep the empty positions aligned. Light borders mark the cutting lines.
+
+Print at **100% / actual size**, on **A4**, with **double-sided, long-edge flipping**. The PDF requests these viewer preferences, and the print dialog must use the same settings. Physical alignment depends on the printer. Information faces are rendered at 300 dpi using browser fonts to support Unicode text, while QR modules are vector graphics. Extremely long text that cannot fit causes an export error.
+
+`src/printing/layout.ts` contains the initial geometry and duplex placement, `template.ts` renders the information face, and `pdf.ts` assembles the sheets. These modules isolate the future paper, QR, duplex, and template settings. PDF generation runs locally using the application assets already loaded in the browser.
+
+`pdf-lib` (MIT) creates the PDF, including precise page dimensions and print preferences. `qrcode` (MIT) encodes the QR modules. Both run in the browser. [pdf-lib documentation](https://pdf-lib.js.org/), [qrcode documentation](https://github.com/soldair/node-qrcode)
+
 ## Interface language
 
 English interface messages are defined in `src/locales/en.ts`, including messages with values such as file names and card counts. The locale also controls date and number formatting. The HTML document declares English and uses HitsCraft as its title.
