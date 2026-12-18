@@ -13,7 +13,7 @@ npm run dev
 
 ## Import format
 
-The import view shows a complete example JSON file.
+The import view shows a complete example JSON file. Choose a file with the file picker or drag and drop one file onto the import panel. Both methods use the same local validation.
 
 The root object has `updated_on` (Unix time in seconds) and a `gamesets` array. Each gameset needs a string `sku` and a `gameset_data` object with string `gameset_name`, string `gameset_language`, and a `cards` array.
 

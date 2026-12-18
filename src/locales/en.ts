@@ -6,6 +6,8 @@ export const messages = {
   import: {
     title: 'Import card collections',
     chooseFile: 'Choose JSON file',
+    dropHint: 'Drag and drop a JSON file here, or choose a file.',
+    oneFile: 'Drop exactly one JSON file.',
     backToSelection: 'Back to selection',
     reading: 'Reading file…',
     opened: (name: string) => `Opened ${name}`,

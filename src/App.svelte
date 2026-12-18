@@ -78,6 +78,7 @@
   let screenHeading = $state<HTMLHeadingElement>();
   let error = $state('');
   let reading = $state(false);
+  let draggingFile = $state(false);
   let importId = 0;
   const allCards = $derived(
     loaded?.catalog.gamesets.flatMap((gameset) => gameset.cards) ?? [],
@@ -138,15 +139,7 @@
     void showScreen('export');
   }
 
-  async function importFile(
-    event: Event & { currentTarget: HTMLInputElement },
-  ) {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-
-    if (!file) return;
-
-    input.value = '';
+  async function importFile(file: File) {
     const currentImport = ++importId;
     error = '';
     reading = true;
@@ -183,6 +176,26 @@
         reading = false;
       }
     }
+  }
+
+  function chooseFile(event: Event & { currentTarget: HTMLInputElement }) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (file) void importFile(file);
+  }
+
+  function dropFile(event: DragEvent) {
+    event.preventDefault();
+    draggingFile = false;
+    const files = event.dataTransfer?.files;
+    if (!files || files.length !== 1) {
+      importId += 1;
+      reading = false;
+      error = messages.import.oneFile;
+      return;
+    }
+    const file = files.item(0);
+    if (file) void importFile(file);
   }
 </script>
 
@@ -396,7 +409,26 @@
       {/each}
     </section>
   {:else}
-    <section class="import-panel" aria-labelledby="import-title">
+    <section
+      class="import-panel"
+      class:dragging={draggingFile}
+      aria-labelledby="import-title"
+      ondragover={(event) => {
+        if (event.dataTransfer?.types.includes('Files')) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'copy';
+          draggingFile = true;
+        }
+      }}
+      ondragleave={(event) => {
+        if (
+          !(event.relatedTarget instanceof Node) ||
+          !event.currentTarget.contains(event.relatedTarget)
+        )
+          draggingFile = false;
+      }}
+      ondrop={dropFile}
+    >
       <h2 id="import-title" tabindex="-1" bind:this={screenHeading}>
         {messages.import.title}
       </h2>
@@ -405,7 +437,7 @@
           <input
             type="file"
             accept=".json,application/json"
-            onchange={importFile}
+            onchange={chooseFile}
           />
           <span>{messages.import.chooseFile}</span>
         </label>
@@ -420,6 +452,7 @@
           </button>
         {/if}
       </div>
+      <p class="drop-hint">{messages.import.dropHint}</p>
       <div class="import-status" role="status">
         {#if reading}
           <p>{messages.import.reading}</p>
@@ -486,6 +519,17 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 1rem;
+  }
+
+  .import-panel.dragging {
+    border-color: var(--accent);
+    outline: 2px dashed var(--accent);
+    outline-offset: 3px;
+  }
+
+  .drop-hint {
+    grid-column: 1 / -1;
+    color: var(--muted);
   }
 
   h2 {
