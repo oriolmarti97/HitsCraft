@@ -72,6 +72,9 @@
   </section>
   <details class="advanced-guide">
     <summary>{messages.templates.advancedTitle}</summary>
+    <h4>{messages.templates.wrappingTitle}</h4>
+    <p>{messages.templates.wrappingHelp}</p>
+    <pre><code>{messages.templates.wrappingExample}</code></pre>
     <h4>{messages.templates.calculationsTitle}</h4>
     <p>{messages.templates.advancedHelp}</p>
     <ul>
@@ -166,6 +169,13 @@
   .advanced-guide ul {
     padding-left: 1.5rem;
     margin-bottom: 0;
+  }
+  .advanced-guide pre {
+    overflow-x: auto;
+    padding: 0.75rem;
+    border-radius: 0.375rem;
+    background: var(--surface-muted);
+    font-size: 0.875rem;
   }
   .advanced-guide li {
     margin-block: 0.75rem;

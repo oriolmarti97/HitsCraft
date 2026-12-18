@@ -63,6 +63,8 @@ test('exports edited included cards offline in paired A4 sheets', async ({ page 
   const advanced = page.getByText('Advanced', { exact: true });
   await expect(page.getByText('Vary a circle’s radius by card number:')).not.toBeVisible();
   await advanced.click();
+  await expect(page.getByRole('heading', { name: 'Long names' })).toBeVisible();
+  await expect(page.getByText('class="card-text"', { exact: false })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Calculations' })).toBeVisible();
   await expect(page.getByText('Vary a circle’s radius by card number:')).toBeVisible();
   await expect(page.getByText('<text>{{= year - 1900 }}</text>', { exact: true })).toBeVisible();

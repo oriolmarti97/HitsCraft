@@ -65,15 +65,17 @@ Both built-in information faces use colors derived from the reviewed year and or
 
 The default information face has a gradient with the artist at the top, a large centered year, the song underneath, and the game name in small type at the bottom left. The QR face uses a separate teal gradient and a white frame around the code. The editor includes an **Available placeholders** reference with descriptions of every field, including identifiers omitted from the default design.
 
+Both built-in information faces wrap artist and song text using XHTML inside SVG `foreignObject` elements. The font, alignment, wrapping and dimensions are editable directly in each template. Text exceeding the available height is clipped; review the preview for long titles.
+
 The default `viewBox="0 0 60 60"` defines a 60 × 60 design that scales to the chosen card size. At a 60 mm card size, one design unit corresponds to one millimeter. Change positions, text sizes, colors, shapes, or gradients using SVG attributes. Use `tspan` for explicit line breaks and `textLength` with `lengthAdjust` to fit longer text. Text layout follows the SVG source. Review the preview when changing typography or placing text near the edges.
 
 Available placeholders are `{{song}}`, `{{author}}`, `{{year}}`, `{{gameName}}`, `{{collectionName}}`, `{{collectionSku}}`, `{{cardNumber}}`, `{{spotifyId}}`, and `{{qr}}`. `{{collectionName}}` and `{{collectionSku}}` come from the original collection, while `{{gameName}}` is shared across the exported cards. Card values are XML-escaped. `{{qr}}` inserts a QR in a unit square, including its white quiet zone. The default QR face places it inside a nested SVG at `x="14" y="14" width="32" height="32"`. Adjust that nested SVG to move or resize it.
 
 Templates can calculate numeric values using `{{= expression}}`, for example `hsl({{= (year * 17 + cardNumber % 31) % 360}}, 44%, 18%)`. Expressions support `year`, `cardNumber`, numeric constants, parentheses, unary signs and `+`, `-`, `*`, `/`, `%`. Empty or nonnumeric card values are treated as zero. Invalid expressions and division by zero prevent export. The built-in SVGs contain their formulas so they can be edited directly.
 
-Open **Advanced** → **Calculations** in the template editor for more examples, including displaying a calculated year and varying a shape's radius by card number.
+Open **Advanced** in the template editor for a reusable CSS class example for long names and calculation examples, including displaying a calculated year and varying a shape's radius by card number.
 
-Supported elements include `svg`, `g`, basic shapes, paths, `text`, `tspan`, `title`, `desc`, gradients, clipping paths, and local `use` references. Use presentation attributes such as `fill`, `stroke`, `font-family`, and `font-size` for styling. Templates are validated before previewing or exporting. Scripts, event handlers, HTML, stylesheets, inline `style`, and external resources are rejected. Font families use fonts available in the browser. The preview and PDF share the same validated SVG rendering.
+Templates must be well-formed SVG with a positive viewBox. SVG elements, attributes and styles can be edited freely. The browser renders the SVG as an image for both preview and PDF: scripts do not run and external resources are generally unavailable in this context. Fonts use those available in the browser. Card values are escaped before insertion. Document type and entity declarations are rejected during parsing.
 
 `pdf-lib` (MIT) creates the PDF, including precise page dimensions and print preferences. `qrcode` (MIT) encodes the QR modules. Both run in the browser. [pdf-lib documentation](https://pdf-lib.js.org/), [qrcode documentation](https://github.com/soldair/node-qrcode)
 
