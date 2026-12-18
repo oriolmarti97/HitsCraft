@@ -15,6 +15,7 @@
   import { locale, messages } from './locales/en';
   import { spotifyTrackUrl } from './spotify';
   import { findDuplicateSpotifyIds } from './duplicates';
+  import PdfExport from './PdfExport.svelte';
 
   let {
     rows,
@@ -84,6 +85,12 @@
     };
   }
 </script>
+
+<PdfExport
+  cards={displayedRows
+    .filter((row) => row.included)
+    .map((row) => ({ card: row.card, collection: row.gameset }))}
+/>
 
 <button
   type="button"
