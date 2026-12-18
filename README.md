@@ -33,6 +33,8 @@ Use **Change file** to return to the import screen and **Back to selection** to 
 
 Choose **Review selected cards** to open a single table containing the selected cards. Each row starts included and lets you edit the song, artist, and year or uncheck its inclusion checkbox. Years remain text, matching the import format.
 
+Open **Field lengths** to compare minimum, maximum, and average lengths for all reviewed cards and the currently included cards. The report updates as fields and inclusion change. It covers the collection name, SKU, card number, song, artist, and year. Lengths count Unicode code points, including spaces, and empty values count as zero.
+
 Use **Back to selection** to adjust the original selection. Returning to review retains edits and inclusion choices for cards that remain selected and includes newly added cards by default. Importing another valid file clears the review data.
 
 Click any review column header to sort the table, and click it again to reverse the order. Sorting uses the current edited values and inclusion choices.
@@ -41,7 +43,7 @@ Choose **Detect duplicates** to list repeated Spotify IDs among included review 
 
 ## Printable cards
 
-Choose **Configure export** in the review screen to open the export settings for the currently included rows in their displayed order. Enter a **Game name** to print it through `{{gameName}}`. The original collection name is available separately through `{{collectionName}}`. Leaving the game name blank produces an empty `{{gameName}}` value. Use **Back to review** to adjust the cards. The game name is retained while navigating and cleared when importing a new valid file.
+Choose **Prepare export** in the review screen to open the export settings for the currently included rows in their displayed order. Enter a **Game name** to print it through `{{gameName}}`. The original collection name is available separately through `{{collectionName}}`. Leaving the game name blank produces an empty `{{gameName}}` value. Use **Back to review** to adjust the cards. The game name is retained while navigating and cleared when importing a new valid file.
 
 Choose **Download card PDF** on the configuration screen to export using the edited song, artist, and year. Each square card has the review information on one face and a QR code on the other. The QR encodes `https://www.hitstergame.com/es/{sku}/{CardNumber}`, preserving the original collection SKU, card number, and leading zeroes.
 
