@@ -29,6 +29,14 @@ Click any column header to sort that collection, and click it again to reverse t
 
 Use **Change file** to return to the import screen and **Back to selection** to continue with the current file and selection. Opening a valid file clears the selection.
 
+## Card review
+
+Choose **Review selected cards** to open a single table containing the selected cards. Each row starts included and lets you edit the song, artist, and year or uncheck its inclusion checkbox. Years remain text, matching the import format.
+
+Use **Back to selection** to adjust the original selection. Returning to review retains edits and inclusion choices for cards that remain selected and includes newly added cards by default. Importing another valid file clears the review data.
+
+Click any review column header to sort the table, and click it again to reverse the order. Sorting uses the current edited values and inclusion choices.
+
 ## Interface language
 
 English interface messages are defined in `src/locales/en.ts`, including messages with values such as file names and card counts. The locale also controls date and number formatting. The HTML document declares English and uses HitsCraft as its title.
