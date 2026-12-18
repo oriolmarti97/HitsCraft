@@ -1,10 +1,6 @@
 import { expect, test } from 'vitest';
-import {
-  buildCardSvg,
-  defaultTemplates,
-  SvgTemplateError,
-} from './svg-templates';
-import { templatePresets } from './template-presets';
+import { buildCardSvg, SvgTemplateError } from './svg-templates';
+import { defaultTemplatePreset, templatePresets } from './template-presets';
 import { evaluateFormula } from './formula';
 import { renderCardFace } from './template';
 
@@ -21,10 +17,10 @@ const item = {
 };
 
 test('renders XHTML text in the exported card image', async () => {
-  const withText = await renderCardFace(item, defaultTemplates.information);
+  const withText = await renderCardFace(item, defaultTemplatePreset.templates.information);
   const withoutText = await renderCardFace(
     { ...item, card: { ...item.card, song: '', author: '' } },
-    defaultTemplates.information,
+    defaultTemplatePreset.templates.information,
   );
   expect(withText).not.toBe(withoutText);
 });
@@ -138,7 +134,7 @@ test.each([
   'supports nonnumeric year %s and card number %s in color placeholders',
   (year, number) => {
     expect(() =>
-      buildCardSvg(defaultTemplates.information, {
+      buildCardSvg(defaultTemplatePreset.templates.information, {
         ...item,
         card: { ...item.card, year, number },
       }),
@@ -218,7 +214,7 @@ test('keeps built-in information text readable across generated hues', () => {
 });
 
 test('substitutes text as escaped data and supports both default faces', () => {
-  const svg = buildCardSvg(defaultTemplates.information, item);
+  const svg = buildCardSvg(defaultTemplatePreset.templates.information, item);
   const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
   expect(document.querySelector('script')).toBeNull();
   expect(document.documentElement.textContent).toContain(item.card.song);
@@ -231,7 +227,7 @@ test('substitutes text as escaped data and supports both default faces', () => {
       'image/svg+xml',
     ).documentElement.textContent,
   ).toBe('My game / My collection / aaaa0008 / 00001 / track');
-  const qr = buildCardSvg(defaultTemplates.qr, item);
+  const qr = buildCardSvg(defaultTemplatePreset.templates.qr, item);
   expect(
     new DOMParser()
       .parseFromString(qr, 'image/svg+xml')
@@ -266,7 +262,7 @@ test('reports invalid SVG and unknown placeholders', () => {
   ).toThrow(SvgTemplateError);
   expect(() =>
     buildCardSvg(
-      defaultTemplates.information.replace('{{song}}', '{{missing}}'),
+      defaultTemplatePreset.templates.information.replace('{{song}}', '{{missing}}'),
       item,
     ),
   ).toThrow(new SvgTemplateError('unknownPlaceholder', 'missing'));

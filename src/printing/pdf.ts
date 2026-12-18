@@ -9,7 +9,8 @@ import {
   type PrintableCard,
 } from './layout';
 import { renderCardFace } from './template';
-import { defaultTemplates, type CardTemplates } from './svg-templates';
+import type { CardTemplates } from './svg-templates';
+import { defaultTemplatePreset } from './template-presets';
 
 function drawCutBorder(
   page: PDFPage,
@@ -29,7 +30,7 @@ function drawCutBorder(
 
 export async function generateCardPdf(
   cards: readonly PrintableCard[],
-  templates: CardTemplates = defaultTemplates,
+  templates: CardTemplates = defaultTemplatePreset.templates,
   settings: PrintSettings = defaultPrintSettings,
 ): Promise<Uint8Array<ArrayBuffer>> {
   if (cards.length === 0) throw new Error('No cards to print');
