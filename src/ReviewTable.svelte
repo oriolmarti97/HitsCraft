@@ -14,6 +14,7 @@
 <script lang="ts">
   import { locale, messages } from './locales/en';
   import { spotifyTrackUrl } from './spotify';
+  import { findDuplicateSpotifyIds } from './duplicates';
 
   let {
     rows,
@@ -24,6 +25,12 @@
     onEdit: (source: Card, field: EditableField, value: string) => void;
     onInclude: (source: Card, included: boolean) => void;
   } = $props();
+
+  let showDuplicates = $state(false);
+  const duplicates = $derived(findDuplicateSpotifyIds(rows));
+  const duplicateIds = $derived(
+    new Set(duplicates.map((group) => group.spotifyId)),
+  );
 
   const fields = [
     { key: 'song', label: messages.gameset.song },
@@ -78,6 +85,45 @@
   }
 </script>
 
+<button
+  type="button"
+  class="detect-button"
+  onclick={() => {
+    showDuplicates = true;
+  }}
+>
+  {messages.duplicates.detect}
+</button>
+
+{#if showDuplicates}
+  <section class="duplicate-report" aria-labelledby="duplicate-title">
+    <h3 id="duplicate-title">{messages.duplicates.title}</h3>
+    <p role="status">
+      {duplicates.length > 0
+        ? messages.duplicates.found(duplicates.length)
+        : messages.duplicates.none}
+    </p>
+    {#each duplicates as group (group.spotifyId)}
+      <div class="duplicate-group">
+        <p><code>{group.spotifyId}</code></p>
+        <ul>
+          {#each group.rows as row (row.source)}
+            <li>
+              {messages.duplicates.row(
+                displayedRows.indexOf(row) + 1,
+                row.card.song,
+                row.gameset.name,
+                row.gameset.sku,
+                row.card.number,
+              )}
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/each}
+  </section>
+{/if}
+
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to focus the horizontally scrollable table.) -->
 <div
   class="table-scroll"
@@ -108,7 +154,11 @@
     <tbody>
       {#each displayedRows as row (row.source)}
         {@const trackUrl = spotifyTrackUrl(row.card.spotifyId)}
-        <tr>
+        {@const isDuplicate =
+          showDuplicates &&
+          row.included &&
+          duplicateIds.has(row.card.spotifyId)}
+        <tr class:duplicate={isDuplicate}>
           <td>
             <input
               type="checkbox"
@@ -121,7 +171,12 @@
           <td class="collection">
             {row.gameset.name}<br /><code>{row.gameset.sku}</code>
           </td>
-          <th scope="row"><code>{row.card.number}</code></th>
+          <th scope="row">
+            <code>{row.card.number}</code>
+            {#if isDuplicate}
+              <span class="duplicate-label">{messages.duplicates.label}</span>
+            {/if}
+          </th>
           {#each fields as field (field.key)}
             <td>
               <input
@@ -153,6 +208,45 @@
 </div>
 
 <style>
+  .detect-button {
+    justify-self: start;
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--accent);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .detect-button:hover {
+    border-color: var(--accent);
+  }
+
+  .duplicate-report {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--surface);
+    overflow-wrap: anywhere;
+  }
+
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1.125rem;
+  }
+
+  .duplicate-group {
+    margin-top: 1rem;
+  }
+
+  ul {
+    margin-block: 0.5rem 0;
+    padding-inline-start: 1.5rem;
+  }
+
   .table-scroll {
     min-width: 0;
     overflow-x: auto;
@@ -224,6 +318,22 @@
 
   tbody tr {
     border-top: 1px solid var(--border);
+  }
+
+  tr.duplicate {
+    background: #332b46;
+  }
+
+  tr.duplicate td:first-child {
+    box-shadow: inset 3px 0 var(--accent);
+  }
+
+  .duplicate-label {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--accent);
+    font-size: 0.875rem;
+    font-weight: 500;
   }
 
   .collection {

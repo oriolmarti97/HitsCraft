@@ -37,6 +37,8 @@ Use **Back to selection** to adjust the original selection. Returning to review 
 
 Click any review column header to sort the table, and click it again to reverse the order. Sorting uses the current edited values and inclusion choices.
 
+Choose **Detect duplicates** to list repeated Spotify IDs among included review rows. Matching is exact and case-sensitive, and empty IDs are skipped. The report identifies each matching row by its position, song, collection, SKU, and card number. Matching rows are also highlighted in the table and labeled **Duplicate**. Once opened, the report and highlights update as you edit or include rows. You decide which rows to keep using the inclusion checkboxes.
+
 ## Interface language
 
 English interface messages are defined in `src/locales/en.ts`, including messages with values such as file names and card counts. The locale also controls date and number formatting. The HTML document declares English and uses HitsCraft as its title.

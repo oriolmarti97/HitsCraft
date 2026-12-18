@@ -59,6 +59,24 @@ export const messages = {
     fieldLabel: (field: string, number: string) => `${field}, card ${number}`,
     includeLabel: (number: string) => `Include card ${number}`,
   },
+  duplicates: {
+    detect: 'Detect duplicates',
+    label: 'Duplicate',
+    title: 'Duplicate report',
+    none: 'No duplicate Spotify IDs found among included cards.',
+    found: (count: number) =>
+      count === 1
+        ? '1 duplicate Spotify ID found among included cards.'
+        : `${numberFormatter.format(count)} duplicate Spotify IDs found among included cards.`,
+    row: (
+      position: number,
+      song: string,
+      collection: string,
+      sku: string,
+      number: string,
+    ) =>
+      `Row ${numberFormatter.format(position)} · ${song} · ${collection} (${sku}) · Card ${number}`,
+  },
 };
 
 export const formatNumber = (value: number) => numberFormatter.format(value);
