@@ -53,13 +53,13 @@ Choose **Double-sided printing** with either **Flip on long edge** or **Flip on 
 
 Print at **100% / actual size**, on **A4**, with the **same duplex mode** chosen in the export configuration. The PDF requests these viewer preferences, and the print dialog must use the same settings. Physical alignment depends on the printer. Both SVG faces use browser fonts to support Unicode text.
 
-`src/printing/layout.ts` contains the sheet geometry and duplex placement, `svg-templates.ts` defines and validates the templates, `template.ts` renders each face, and `pdf.ts` assembles the sheets. PDF generation runs locally using the application assets already loaded in the browser.
+`src/printing/layout.ts` contains the sheet geometry and duplex placement, `template-presets.ts` defines the built-in templates, `svg-templates.ts` processes and validates them, `template.ts` renders each face, and `pdf.ts` assembles the sheets. PDF generation runs locally using the application assets already loaded in the browser.
 
 ## SVG templates
 
 Choose a **Template pair** in the export configuration to load both SVG faces. **Plum & teal** uses a gradient information face and a teal QR face. **Midnight & gold** uses a solid information background and a gold QR face. Changing the selection replaces both editors, including any edits.
 
-The information and QR faces remain independently editable, each with a live preview using the first included card. Each **Reset template** button restores that face from the selected pair. The selected pair and SVG edits survive navigation and reset to the original design when importing a new valid file. Built-in pairs are defined in `src/printing/template-presets.ts`, with their displayed names in `src/locales/en.ts`.
+The information and QR faces remain independently editable, each with a live preview using the first included card. Each **Reset template** button restores that face from the selected pair. The selected pair and SVG edits survive navigation and reset to the original design when importing a new valid file. Built-in pairs are defined in `src/printing/template-presets.ts`; the first pair is the default. Their displayed names are in `src/locales/en.ts`.
 
 Both built-in information faces use colors derived from the reviewed year and original card number. The year determines the base hue, and the card number adds a small variation so cards from the same year stay visually related. The same values always produce the same colors, regardless of sorting or selection. Blank or nonnumeric values also produce deterministic colors. The palette uses dark tones for contrast with the built-in light text. Editing a year updates its card's colors in previews and PDF exports.
 
