@@ -271,13 +271,23 @@
         <h2 id="review-title" tabindex="-1" bind:this={screenHeading}>
           {messages.review.title}
         </h2>
-        <button
-          type="button"
-          class="navigation-control"
-          onclick={() => showScreen('selection')}
-        >
-          {messages.import.backToSelection}
-        </button>
+        <div class="import-actions">
+          <button
+            type="button"
+            class="navigation-control"
+            onclick={() => showScreen('selection')}
+          >
+            {messages.import.backToSelection}
+          </button>
+          <button
+            type="submit"
+            form="review-export"
+            class="navigation-control primary"
+            disabled={!reviewRows.some((row) => row.included)}
+          >
+            {messages.review.prepareExport}
+          </button>
+        </div>
       </header>
       <ReviewTable
         rows={reviewRows}

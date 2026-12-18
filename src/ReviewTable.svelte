@@ -16,6 +16,7 @@
   import { spotifyTrackUrl } from './spotify';
   import { findDuplicateSpotifyIds } from './duplicates';
   import type { PrintableCard } from './printing/layout';
+  import { fieldLengths } from './review-statistics';
 
   let {
     rows,
@@ -30,6 +31,7 @@
   } = $props();
 
   let showDuplicates = $state(false);
+  const statistics = $derived(fieldLengths(rows));
   const duplicates = $derived(findDuplicateSpotifyIds(rows));
   const duplicateIds = $derived(
     new Set(duplicates.map((group) => group.spotifyId)),
@@ -88,29 +90,67 @@
   }
 </script>
 
-<button
-  type="button"
-  class="detect-button"
-  disabled={!rows.some((row) => row.included)}
-  onclick={() =>
+<form
+  id="review-export"
+  onsubmit={(event) => {
+    event.preventDefault();
     onExport(
       displayedRows
         .filter((row) => row.included)
         .map((row) => ({ card: row.card, collection: row.gameset })),
-    )}
->
-  {messages.pdf.configure}
-</button>
-
-<button
-  type="button"
-  class="detect-button"
-  onclick={() => {
-    showDuplicates = true;
+    );
   }}
->
-  {messages.duplicates.detect}
-</button>
+></form>
+
+<div class="review-actions">
+  <button
+    type="button"
+    class="detect-button"
+    onclick={() => {
+      showDuplicates = true;
+    }}
+  >
+    {messages.duplicates.detect}
+  </button>
+</div>
+
+<details class="duplicate-report">
+  <summary>{messages.review.statisticsTitle}</summary>
+  <p>{messages.review.statisticsHelp}</p>
+  {#each [{ title: messages.review.allRows, values: statistics.all }, { title: messages.review.includedRows, values: statistics.included }] as group (group.title)}
+    <h4>{group.title}</h4>
+    {#if group.values.length}
+      <div class="table-scroll">
+        <table aria-label={group.title}>
+          <thead>
+            <tr>
+              <th scope="col">{messages.review.field}</th><th scope="col">
+                {messages.review.minimum}
+              </th><th scope="col">{messages.review.maximum}</th><th
+                scope="col"
+              >
+                {messages.review.average}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each group.values as field (field.key)}
+              <tr>
+                <th scope="row">{field.label}</th><td>{field.min}</td><td>
+                  {field.max}
+                </td><td>
+                  {new Intl.NumberFormat(locale, {
+                    maximumFractionDigits: 2,
+                  }).format(field.average)}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    {:else}<p>{messages.review.noRows}</p>{/if}
+  {/each}
+</details>
 
 {#if showDuplicates}
   <section class="duplicate-report" aria-labelledby="duplicate-title">
@@ -225,6 +265,15 @@
 </div>
 
 <style>
+  summary {
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
   .detect-button {
     justify-self: start;
     min-height: 2.75rem;

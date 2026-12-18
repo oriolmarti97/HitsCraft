@@ -17,7 +17,7 @@ test('loads template pairs, preserves edits, and resets each face to the selecte
   await page.getByRole('checkbox', { name: 'Select all', exact: true }).check();
   await page.getByRole('button', { name: 'Review selected cards' }).click();
   const configure = page.getByRole('button', {
-    name: 'Configure export',
+    name: 'Prepare export',
     exact: true,
   });
   await configure.click();

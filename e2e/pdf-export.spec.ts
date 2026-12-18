@@ -48,8 +48,35 @@ test('exports edited included cards offline in paired A4 sheets', async ({
   await review
     .getByRole('checkbox', { name: 'Include card 00014', exact: true })
     .uncheck();
+  await expect(
+    page.getByRole('table', { name: 'All cards', exact: true }),
+  ).not.toBeVisible();
+  await page.getByText('Field lengths', { exact: true }).click();
+  const allLengths = page.getByRole('table', {
+    name: 'All cards',
+    exact: true,
+  });
+  const includedLengths = page.getByRole('table', {
+    name: 'Included cards',
+    exact: true,
+  });
+  await expect(allLengths.getByRole('row', { name: /^Song / })).toContainText(
+    '23',
+  );
+  await expect(
+    includedLengths.getByRole('row', { name: /^Year / }),
+  ).toContainText('4');
+  await review
+    .getByRole('textbox', { name: 'Year, card 00001', exact: true })
+    .fill('99');
+  await expect(
+    includedLengths.getByRole('row', { name: /^Year / }),
+  ).toContainText('2');
+  await review
+    .getByRole('textbox', { name: 'Year, card 00001', exact: true })
+    .fill('1999');
   const configure = page.getByRole('button', {
-    name: 'Configure export',
+    name: 'Prepare export',
     exact: true,
   });
   await expect(

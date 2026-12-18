@@ -52,6 +52,17 @@ export const messages = {
     empty: 'This collection contains no cards.',
   },
   review: {
+    prepareExport: 'Prepare export',
+    statisticsTitle: 'Field lengths',
+    statisticsHelp:
+      'Lengths count Unicode code points, including spaces. Empty fields have length zero.',
+    allRows: 'All cards',
+    includedRows: 'Included cards',
+    field: 'Field',
+    minimum: 'Minimum',
+    maximum: 'Maximum',
+    average: 'Average',
+    noRows: 'No cards',
     continue: 'Review selected cards',
     title: 'Review cards',
     include: 'Include',
