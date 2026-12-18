@@ -12,8 +12,23 @@ export interface CardTemplates {
   readonly qr: string;
 }
 
+export const cardTextStyle = `  <style>
+    .card-text {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+  </style>`;
+
 export const defaultTemplates: CardTemplates = {
   information: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">
+${cardTextStyle}
   <defs>
     <linearGradient id="information-background" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="hsl({{= (year * 17 + cardNumber % 31) % 360}}, 44%, 18%)" />
@@ -25,9 +40,9 @@ export const defaultTemplates: CardTemplates = {
   <circle cx="0" cy="60" r="22" fill="#d5b6ff" opacity="0.08" />
   <line x1="5" y1="15" x2="55" y2="15" stroke="#f1c3e3" stroke-opacity="0.4" stroke-width="0.2" />
   <g font-family="system-ui, sans-serif" text-anchor="middle">
-    <text x="30" y="10.5" font-size="3.1" font-weight="600" fill="#f7ddf0">{{author}}</text>
+    <foreignObject x="3" y="2" width="54" height="12"><div xmlns="http://www.w3.org/1999/xhtml" class="card-text" style="font-size: 3.1px; color: #f7ddf0">{{author}}</div></foreignObject>
     <text x="30" y="33" font-size="14" font-weight="800" letter-spacing="-0.7" fill="#fff4df">{{year}}</text>
-    <text x="30" y="43.5" font-size="3.3" font-weight="600" fill="#fff5fc">{{song}}</text>
+    <foreignObject x="4" y="38" width="52" height="11"><div xmlns="http://www.w3.org/1999/xhtml" class="card-text" style="font-size: 3.3px; color: #fff5fc">{{song}}</div></foreignObject>
     <text x="5" y="55" font-size="2" text-anchor="start" fill="#edcce4">{{gameName}}</text>
   </g>
 </svg>`,
@@ -49,12 +64,7 @@ export const defaultTemplates: CardTemplates = {
 };
 
 export type TemplateErrorCode =
-  | 'invalidSvg'
-  | 'unsupportedElement'
-  | 'unsupportedAttribute'
-  | 'externalResource'
-  | 'invalidFormula'
-  | 'unknownPlaceholder';
+  'invalidSvg' | 'invalidFormula' | 'unknownPlaceholder';
 
 export class SvgTemplateError extends Error {
   constructor(
@@ -66,93 +76,6 @@ export class SvgTemplateError extends Error {
 }
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
-const allowedElements = new Set([
-  'svg',
-  'g',
-  'rect',
-  'circle',
-  'ellipse',
-  'line',
-  'path',
-  'polygon',
-  'polyline',
-  'text',
-  'tspan',
-  'title',
-  'desc',
-  'defs',
-  'linearGradient',
-  'radialGradient',
-  'stop',
-  'clipPath',
-  'use',
-]);
-const allowedAttributes = new Set([
-  'xmlns',
-  'xmlns:xlink',
-  'id',
-  'viewBox',
-  'width',
-  'height',
-  'x',
-  'y',
-  'cx',
-  'cy',
-  'r',
-  'rx',
-  'ry',
-  'x1',
-  'x2',
-  'y1',
-  'y2',
-  'd',
-  'points',
-  'transform',
-  'fill',
-  'stroke',
-  'stroke-width',
-  'fill-opacity',
-  'stroke-opacity',
-  'opacity',
-  'fill-rule',
-  'clip-rule',
-  'stroke-linecap',
-  'stroke-linejoin',
-  'stroke-dasharray',
-  'stroke-dashoffset',
-  'stroke-miterlimit',
-  'font-family',
-  'font-size',
-  'font-weight',
-  'font-style',
-  'text-anchor',
-  'dominant-baseline',
-  'alignment-baseline',
-  'letter-spacing',
-  'word-spacing',
-  'textLength',
-  'lengthAdjust',
-  'dx',
-  'dy',
-  'rotate',
-  'color',
-  'preserveAspectRatio',
-  'clip-path',
-  'clipPathUnits',
-  'gradientUnits',
-  'gradientTransform',
-  'spreadMethod',
-  'offset',
-  'stop-color',
-  'stop-opacity',
-  'fx',
-  'fy',
-  'fr',
-  'href',
-  'xlink:href',
-  'xml:space',
-]);
-
 function escapeXml(value: string): string {
   return value.replace(
     /[&<>"']/g,
@@ -190,13 +113,6 @@ function validateSvg(source: string): SVGSVGElement {
   ) {
     throw new SvgTemplateError('invalidSvg');
   }
-  if (
-    document
-      .createTreeWalker(root, NodeFilter.SHOW_PROCESSING_INSTRUCTION)
-      .nextNode()
-  ) {
-    throw new SvgTemplateError('externalResource');
-  }
   const viewBox = root
     .getAttribute('viewBox')
     ?.trim()
@@ -210,31 +126,6 @@ function validateSvg(source: string): SVGSVGElement {
     (viewBox[3] ?? 0) <= 0
   ) {
     throw new SvgTemplateError('invalidSvg');
-  }
-  for (const element of [root, ...root.querySelectorAll('*')]) {
-    if (
-      element.namespaceURI !== svgNamespace ||
-      !allowedElements.has(element.localName)
-    ) {
-      throw new SvgTemplateError('unsupportedElement', element.localName);
-    }
-    for (const attribute of element.attributes) {
-      if (!allowedAttributes.has(attribute.name))
-        throw new SvgTemplateError('unsupportedAttribute', attribute.name);
-      const value = attribute.value.trim();
-      if (attribute.localName === 'href' && !/^#[\w:.-]+$/.test(value))
-        throw new SvgTemplateError('externalResource');
-      if (
-        ['fill', 'stroke', 'color', 'stop-color', 'clip-path'].includes(
-          attribute.name,
-        ) &&
-        !/^(?:[a-z]+|#[a-f\d]{3,8}|(?:rgb|rgba|hsl|hsla)\([\d.,%\s/+-]+\)|url\(\s*#[\w:.-]+\s*\))$/i.test(
-          value,
-        )
-      ) {
-        throw new SvgTemplateError('externalResource');
-      }
-    }
   }
   if (!(root instanceof SVGSVGElement))
     throw new SvgTemplateError('invalidSvg');

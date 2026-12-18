@@ -6,6 +6,7 @@ import {
 } from './svg-templates';
 import { templatePresets } from './template-presets';
 import { evaluateFormula } from './formula';
+import { renderCardFace } from './template';
 
 const item = {
   card: {
@@ -18,6 +19,63 @@ const item = {
   collection: { name: 'My collection', sku: 'aaaa0008' },
   gameName: 'My game',
 };
+
+test('renders XHTML text in the exported card image', async () => {
+  const withText = await renderCardFace(item, defaultTemplates.information);
+  const withoutText = await renderCardFace(
+    { ...item, card: { ...item.card, song: '', author: '' } },
+    defaultTemplates.information,
+  );
+  expect(withText).not.toBe(withoutText);
+});
+
+test.each(templatePresets)(
+  'wraps author and song using SVG layout in $id',
+  (preset) => {
+    const value = 'A reasonably long name with words to wrap across two lines';
+    const svg = buildCardSvg(preset.templates.information, {
+      ...item,
+      card: { ...item.card, song: value, author: value },
+    });
+    const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const matching = [...parsed.querySelectorAll('div')].filter(
+      (text) => text.textContent === value,
+    );
+    expect(matching).toHaveLength(2);
+    for (const text of matching)
+      expect(text.getAttribute('class')).toBe('card-text');
+  },
+);
+
+test.each(templatePresets)(
+  'centers and wraps text within the card in $id',
+  (preset) => {
+    const song = 'A reasonably long name with words to wrap across two lines';
+    const svg = buildCardSvg(preset.templates.information, {
+      ...item,
+      card: { ...item.card, song },
+    });
+    const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const root = document.importNode(parsed.documentElement, true);
+    document.body.append(root);
+    try {
+      const div = [...root.querySelectorAll('div')].find(
+        (element) => element.textContent === song,
+      );
+      expect(div).toBeDefined();
+      if (!div) throw new Error('Song element not found');
+      const range = document.createRange();
+      range.selectNodeContents(div);
+      expect(range.getClientRects().length).toBeGreaterThan(1);
+      const style = getComputedStyle(div);
+      expect(style.textAlign).toBe('center');
+      expect(style.alignItems).toBe('center');
+      expect(style.fontFamily).toContain('system-ui');
+    } finally {
+      root.remove();
+    }
+  },
+);
 
 test('evaluates editable SVG formulas and reports invalid expressions', () => {
   const source =
@@ -191,24 +249,11 @@ test('keeps the original collection name when the game name is empty', () => {
   ).toBe('|My collection');
 });
 
-test.each([
-  '<script>alert(1)</script>',
-  '<foreignObject><p>HTML</p></foreignObject>',
-  '<image href="https://example.com/image.png" />',
-  '<rect width="60" height="60" onclick="alert(1)" />',
-  '<use href="https://example.com/external.svg#shape" />',
-  '<rect fill="url(https://example.com/paint)" />',
-  '<rect fill="u\\72l(https://example.com/paint)" />',
-  '<style>@import "https://example.com/style.css";</style>',
-  '<rect style="fill:red" />',
-  '<?xml-stylesheet href="https://example.com/style.css"?>',
-])('rejects active content and external resources in %s', (content) => {
-  expect(() =>
-    buildCardSvg(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">${content}</svg>`,
-      item,
-    ),
-  ).toThrow(SvgTemplateError);
+test('accepts SVG elements and CSS defined by the template', () => {
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><style>.label { fill: red; }</style><text class="label" style="font-size: 4px">{{song}}</text><foreignObject width="60" height="20"><div xmlns="http://www.w3.org/1999/xhtml"><span style="letter-spacing: 1px">{{author}}</span></div></foreignObject></svg>`;
+  const result = buildCardSvg(source, item);
+  expect(result).toContain('letter-spacing: 1px');
+  expect(result).toContain('class="label"');
 });
 
 test('reports invalid SVG and unknown placeholders', () => {

@@ -128,11 +128,25 @@ export const messages = {
       'midnight-gold': 'Midnight & gold',
     },
     instructions:
-      'Edit each face as static SVG. The default viewBox is a 60 × 60 design that scales to the chosen card size. Previews use the first included card. Use presentation attributes for styling and tspan elements for line breaks.',
+      'Edit each face as static SVG. The default viewBox is a 60 × 60 design that scales to the chosen card size. Previews use the first included card. Use presentation attributes for SVG styling and XHTML inside foreignObject for wrapped text.',
     placeholderTitle: 'Available placeholders',
     placeholderHelp:
       'Use these fields on either face. Place {{qr}} inside an SVG element to position and size the generated code.',
     advancedTitle: 'Advanced',
+    wrappingTitle: 'Long names',
+    wrappingHelp:
+      'Use an SVG foreignObject containing XHTML to wrap text. Define a CSS class once and reuse it for the artist and song. Set the size and position on each foreignObject; text beyond its height is clipped. Adjust font size and colors in the template.',
+    wrappingExample: `<style>
+  .card-text { height: 100%; display: flex; align-items: center;
+    justify-content: center; text-align: center; overflow: hidden;
+    overflow-wrap: anywhere; font-size: 3px; }
+</style>
+<foreignObject x="3" y="2" width="54" height="12">
+  <div xmlns="http://www.w3.org/1999/xhtml" class="card-text">{{author}}</div>
+</foreignObject>
+<foreignObject x="4" y="38" width="52" height="11">
+  <div xmlns="http://www.w3.org/1999/xhtml" class="card-text">{{song}}</div>
+</foreignObject>`,
     calculationsTitle: 'Calculations',
     advancedHelp:
       'Use {{= expression}} in your SVG to calculate a numeric value. Expressions support year, cardNumber, numbers, parentheses, unary signs and +, -, *, / or %. Empty or nonnumeric values count as zero. Invalid calculations, including division by zero, prevent export.',
@@ -198,12 +212,6 @@ export const messages = {
         'Invalid formula. Use numbers, year, cardNumber, parentheses and +, -, *, / or %.',
       invalidSvg: () =>
         'Enter valid SVG with an SVG namespace and a viewBox with positive dimensions.',
-      unsupportedElement: (name: string) =>
-        `Unsupported SVG element: ${name}. Use static shapes, text, gradients, or local references.`,
-      unsupportedAttribute: (name: string) =>
-        `Unsupported SVG attribute: ${name}. Use presentation attributes for styling.`,
-      externalResource: () =>
-        'Use colors and local SVG references. External resources are not supported.',
       unknownPlaceholder: (name: string) =>
         `Unknown template placeholder: ${name}.`,
     },
