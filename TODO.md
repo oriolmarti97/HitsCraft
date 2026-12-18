@@ -7,4 +7,4 @@ Ideas for future development.
 - [ ] Save and restore selections and edits.
 - [ ] Undo edits or restore a card's original details.
 - [ ] Allow users to drag and drop a JSON file to import it.
-- [ ] Customize the paper size, QR size, duplex mode, and card template for PDF exports.
+- [ ] Add dedicated controls for the paper size and QR size of PDF exports.

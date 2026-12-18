@@ -1,10 +1,29 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import type { PrintableCard } from './printing/layout';
+  import {
+    createPrintLayout,
+    type PrintableCard,
+    type PrintSettings,
+  } from './printing/layout';
   import { generateCardPdf } from './printing/pdf';
   import { messages } from './locales/en';
+  import type { CardTemplates } from './printing/svg-templates';
+  import { templateErrorMessage } from './template-previews';
 
-  let { cards }: { cards: readonly PrintableCard[] } = $props();
+  let {
+    cards,
+    gameName,
+    templates,
+    templatesValid,
+    settings,
+  }: {
+    cards: readonly PrintableCard[];
+    gameName: string;
+    templates: CardTemplates;
+    templatesValid: boolean;
+    settings: PrintSettings;
+  } = $props();
+  const layout = $derived(createPrintLayout(settings.cardSize));
   let generating = $state(false);
   let error = $state('');
   let download = $state<{ url: string } | null>(null);
@@ -23,14 +42,18 @@
   });
 
   async function exportPdf() {
-    if (generating || cards.length === 0) return;
+    if (generating || cards.length === 0 || !templatesValid || !layout) return;
     generating = true;
     error = '';
     download = null;
-    const snapshot = [...cards];
+    const name = gameName.trim();
+    const snapshot = cards.map((item) => ({
+      ...item,
+      gameName: name,
+    }));
 
     try {
-      const bytes = await generateCardPdf(snapshot);
+      const bytes = await generateCardPdf(snapshot, templates, settings);
       if (disposed) return;
       const blob = new Blob([bytes], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
@@ -39,8 +62,8 @@
       link.href = url;
       link.download = 'hitscraft-cards.pdf';
       link.click();
-    } catch {
-      error = messages.pdf.error;
+    } catch (problem) {
+      error = templateErrorMessage(problem);
     } finally {
       generating = false;
     }
@@ -49,10 +72,18 @@
 
 <section class="pdf-export" aria-labelledby="pdf-title">
   <h3 id="pdf-title">{messages.pdf.title}</h3>
-  <p>{messages.pdf.instructions}</p>
+  {#if layout}
+    <p>
+      {messages.pdf.instructions(
+        layout.cardSize,
+        layout.cardsPerSheet,
+        settings.duplexMode,
+      )}
+    </p>
+  {/if}
   <button
     type="button"
-    disabled={generating || cards.length === 0}
+    disabled={generating || cards.length === 0 || !templatesValid || !layout}
     onclick={exportPdf}
   >
     {generating ? messages.pdf.generating : messages.pdf.download}
