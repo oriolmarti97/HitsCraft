@@ -21,6 +21,7 @@ test('loads template pairs, preserves edits, and resets each face to the selecte
     exact: true,
   });
   await configure.click();
+  await page.getByText('Card templates', { exact: true }).click();
 
   const picker = page.getByRole('combobox', {
     name: 'Template pair',
@@ -61,6 +62,7 @@ test('loads template pairs, preserves edits, and resets each face to the selecte
   const originalYear = await year.inputValue();
   await year.fill('1999');
   await configure.click();
+  await page.getByText('Card templates', { exact: true }).click();
   await expect(information).toHaveValue(originalInformation);
   await expect.poll(previewColors).not.toEqual(originalColors);
   await expect(informationPreview).not.toHaveAttribute(
@@ -73,6 +75,7 @@ test('loads template pairs, preserves edits, and resets each face to the selecte
     .click();
   await year.fill(originalYear);
   await configure.click();
+  await page.getByText('Card templates', { exact: true }).click();
   await expect.poll(previewColors).toEqual(originalColors);
   await expect(informationPreview).toHaveAttribute(
     'src',
@@ -95,6 +98,22 @@ test('loads template pairs, preserves edits, and resets each face to the selecte
   const editedQr = alternateQr.replace('fill="#e9c779"', 'fill="#abcdef"');
   await information.fill(editedInformation);
   await qr.fill(editedQr);
+  const informationEditorPreview = page.getByRole('img', {
+    name: 'Information face editor preview',
+  });
+  const qrEditorPreview = page.getByRole('img', {
+    name: 'QR face editor preview',
+  });
+  await expect(informationEditorPreview).toBeVisible();
+  await expect(qrEditorPreview).toBeVisible();
+  await expect(informationEditorPreview).toHaveAttribute(
+    'src',
+    (await informationPreview.getAttribute('src')) ?? '',
+  );
+  await expect(qrEditorPreview).toHaveAttribute(
+    'src',
+    (await qrPreview.getAttribute('src')) ?? '',
+  );
   await expect(
     page.getByRole('img', { name: 'Information face preview' }),
   ).toBeVisible();
@@ -106,6 +125,7 @@ test('loads template pairs, preserves edits, and resets each face to the selecte
     .getByRole('button', { name: 'Back to review', exact: true })
     .click();
   await configure.click();
+  await page.getByText('Card templates', { exact: true }).click();
   await expect(picker).toHaveValue('midnight-gold');
   await expect(information).toHaveValue(editedInformation);
   await expect(qr).toHaveValue(editedQr);
@@ -123,6 +143,12 @@ test('loads template pairs, preserves edits, and resets each face to the selecte
 
   await information.fill('<svg>');
   await qr.fill('<svg>');
+  await expect(
+    page
+      .getByRole('region', { name: 'Information face SVG' })
+      .getByText('Enter valid SVG', { exact: false }),
+  ).toBeVisible();
+  await expect(informationEditorPreview).toHaveCount(0);
   const download = page.getByRole('button', {
     name: 'Download card PDF',
     exact: true,
@@ -148,6 +174,7 @@ test('loads template pairs, preserves edits, and resets each face to the selecte
   await page.getByRole('checkbox', { name: 'Select all', exact: true }).check();
   await page.getByRole('button', { name: 'Review selected cards' }).click();
   await configure.click();
+  await page.getByText('Card templates', { exact: true }).click();
   await expect(picker).toHaveValue('plum-teal');
   await expect(information).toHaveValue(originalInformation);
   await expect(qr).toHaveValue(originalQr);

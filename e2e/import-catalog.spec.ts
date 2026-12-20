@@ -6,6 +6,14 @@ test('imports a local catalog and selects cards across gamesets', async ({
   await page.goto('/');
   await expect(page).toHaveTitle('HitsCraft');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(
+    page.getByText('Create printable music cards for Hitster-style games.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Start by loading a JSON collection', { exact: false }),
+  ).toBeVisible();
   const formatGuide = page.getByRole('region', { name: 'JSON format' });
   const selectionHeading = page.getByRole('heading', { name: 'Select cards' });
   await expect(formatGuide).toBeVisible();
@@ -72,6 +80,9 @@ test('imports a local catalog and selects cards across gamesets', async ({
 
   await expect(page.getByRole('status')).toContainText('collections.json');
   await expect(selectionHeading).toBeFocused();
+  await expect(
+    page.getByText('Choose the cards to include', { exact: false }),
+  ).toBeVisible();
   await expect(formatGuide).toHaveCount(0);
   await expect(input).toHaveCount(0);
 

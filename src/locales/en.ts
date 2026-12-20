@@ -5,6 +5,10 @@ const numberFormatter = new Intl.NumberFormat(locale);
 export const messages = {
   import: {
     title: 'Import card collections',
+    introduction:
+      'Create printable music cards for Hitster-style games. Import a card collection or start from scratch, choose your songs, and prepare a double-sided PDF with song information and QR codes.',
+    stepHelp:
+      'Start by loading a JSON collection or creating an empty catalog. You can add cards before selecting what to print.',
     chooseFile: 'Choose JSON file',
     dropHint: 'Drag and drop a JSON file here, or choose a file.',
     oneFile: 'Drop exactly one JSON file.',
@@ -43,6 +47,8 @@ export const messages = {
   },
   selection: {
     title: 'Select cards',
+    stepHelp:
+      'Choose the cards to include, individually or by collection. You can also add collections and cards before moving on to review.',
     changeFile: 'Change file',
     all: 'Select all',
     collection: 'Select collection',
@@ -77,6 +83,8 @@ export const messages = {
     noRows: 'No cards',
     continue: 'Review selected cards',
     title: 'Review cards',
+    stepHelp:
+      'Check the selected cards and edit their song, artist, or year. Uncheck any you do not want to include, then prepare the export.',
     include: 'Include',
     collection: 'Collection',
     fieldLabel: (field: string, number: string) => `${field}, card ${number}`,
@@ -102,6 +110,13 @@ export const messages = {
   },
   pdf: {
     configure: 'Configure export',
+    stepHelp:
+      'Preview the card faces and download the PDF. Below, configure the card design and print layout before exporting.',
+    printSettings: 'Print settings',
+    previewTitle: 'Card preview',
+    previewHelp:
+      'Previewing the first included card. Other cards use their own information and colors.',
+    previewFaces: { information: 'Information face', qr: 'QR face' },
     backToReview: 'Back to review',
     gameName: 'Game name',
     gameNameHelp:
@@ -221,6 +236,10 @@ export const messages = {
     faces: { information: 'Information face SVG', qr: 'QR face SVG' },
     preview: (face: 'information' | 'qr') =>
       face === 'information' ? 'Information face preview' : 'QR face preview',
+    editorPreview: (face: 'information' | 'qr') =>
+      face === 'information'
+        ? 'Information face editor preview'
+        : 'QR face editor preview',
     reset: 'Reset template',
     errors: {
       invalidFormula: () =>

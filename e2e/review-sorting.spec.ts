@@ -53,6 +53,11 @@ test('sorts every review column and keeps edits and inclusion on the correct row
   });
   await page.getByRole('checkbox', { name: 'Select all', exact: true }).check();
   await page.getByRole('button', { name: 'Review selected cards' }).click();
+  await expect(
+    page.getByText('Check the selected cards and edit their song', {
+      exact: false,
+    }),
+  ).toBeVisible();
   const table = page.getByRole('table', { name: 'Review cards' });
   const rowNumbers = table.getByRole('rowheader');
   const secondIncluded = table.getByRole('checkbox', {

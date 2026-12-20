@@ -268,72 +268,7 @@
           {messages.pdf.backToReview}
         </button>
       </header>
-      <div class="export-settings">
-        <label for="game-name">{messages.pdf.gameName}</label>
-        <input
-          id="game-name"
-          type="text"
-          bind:value={gameName}
-          aria-describedby="game-name-help"
-        />
-        <p id="game-name-help">{messages.pdf.gameNameHelp}</p>
-        <label for="card-size">{messages.pdf.cardSize}</label>
-        <input
-          id="card-size"
-          type="number"
-          min="0"
-          max="190"
-          step="any"
-          bind:value={cardSize}
-          aria-invalid={!printLayout}
-          aria-describedby="card-size-help"
-        />
-        <p id="card-size-help">{messages.pdf.cardSizeHelp}</p>
-        <label for="card-gap">{messages.pdf.cardGap}</label>
-        <input
-          id="card-gap"
-          type="number"
-          min="0"
-          step="any"
-          bind:value={cardGap}
-          aria-describedby="card-gap-help"
-          aria-invalid={cardGap === undefined ||
-            !Number.isFinite(cardGap) ||
-            cardGap < 0}
-        />
-        <p id="card-gap-help">{messages.pdf.cardGapHelp}</p>
-        {#if printLayout}
-          <p>
-            {messages.pdf.capacity(
-              printLayout.columns,
-              printLayout.rows,
-              printLayout.cardsPerSheet,
-            )}
-          </p>
-        {/if}
-        {#if !printLayout}<p class="error" role="alert">
-            {messages.pdf.invalidLayout}
-          </p>{/if}
-        <label for="duplex-mode">{messages.pdf.duplexMode}</label>
-        <select id="duplex-mode" bind:value={duplexMode}>
-          <option value="long-edge">{messages.pdf.longEdge}</option>
-          <option value="short-edge">{messages.pdf.shortEdge}</option>
-        </select>
-      </div>
-      {#if templatePreviews}
-        <TemplateEditor
-          {templates}
-          preset={templatePreset}
-          previews={templatePreviews}
-          onPresetChange={(preset) => {
-            templatePreset = preset;
-            templates = preset.templates;
-          }}
-          onChange={(face, value) => {
-            templates = { ...templates, [face]: value };
-          }}
-        />
-      {/if}
+      <p class="step-help">{messages.pdf.stepHelp}</p>
       <PdfExport
         cards={exportCards}
         {gameName}
@@ -342,6 +277,103 @@
         templatesValid={templatePreviews?.information.ok === true &&
           templatePreviews.qr.ok}
       />
+      {#if templatePreviews}
+        <section class="preview-panel" aria-labelledby="preview-title">
+          <h3 id="preview-title">{messages.pdf.previewTitle}</h3>
+          <p>{messages.pdf.previewHelp}</p>
+          <div class="preview-grid">
+            {#each ['information', 'qr'] as face (face)}
+              {@const key = face === 'information' ? 'information' : 'qr'}
+              {@const preview = templatePreviews[key]}
+              <figure>
+                <figcaption>{messages.pdf.previewFaces[key]}</figcaption>
+                {#if preview.ok}
+                  <img
+                    src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(preview.svg)}`}
+                    alt={messages.templates.preview(key)}
+                    width="300"
+                    height="300"
+                  />
+                {:else}
+                  <p class="error" role="alert">{preview.error}</p>
+                {/if}
+              </figure>
+            {/each}
+          </div>
+        </section>
+      {/if}
+      {#if !printLayout}<p class="error" role="alert">
+          {messages.pdf.invalidLayout}
+        </p>{/if}
+      <details class="settings-panel">
+        <summary>{messages.pdf.printSettings}</summary>
+        <div class="export-settings">
+          <label for="game-name">{messages.pdf.gameName}</label>
+          <input
+            id="game-name"
+            type="text"
+            bind:value={gameName}
+            aria-describedby="game-name-help"
+          />
+          <p id="game-name-help">{messages.pdf.gameNameHelp}</p>
+          <label for="card-size">{messages.pdf.cardSize}</label>
+          <input
+            id="card-size"
+            type="number"
+            min="0"
+            max="190"
+            step="any"
+            bind:value={cardSize}
+            aria-invalid={!printLayout}
+            aria-describedby="card-size-help"
+          />
+          <p id="card-size-help">{messages.pdf.cardSizeHelp}</p>
+          <label for="card-gap">{messages.pdf.cardGap}</label>
+          <input
+            id="card-gap"
+            type="number"
+            min="0"
+            step="any"
+            bind:value={cardGap}
+            aria-describedby="card-gap-help"
+            aria-invalid={cardGap === undefined ||
+              !Number.isFinite(cardGap) ||
+              cardGap < 0}
+          />
+          <p id="card-gap-help">{messages.pdf.cardGapHelp}</p>
+          {#if printLayout}
+            <p>
+              {messages.pdf.capacity(
+                printLayout.columns,
+                printLayout.rows,
+                printLayout.cardsPerSheet,
+              )}
+            </p>
+          {/if}
+          <label for="duplex-mode">{messages.pdf.duplexMode}</label>
+          <select id="duplex-mode" bind:value={duplexMode}>
+            <option value="long-edge">{messages.pdf.longEdge}</option>
+            <option value="short-edge">{messages.pdf.shortEdge}</option>
+          </select>
+        </div>
+      </details>
+      {#if templatePreviews}
+        <details class="settings-panel">
+          <summary>{messages.templates.title}</summary>
+          <TemplateEditor
+            {templates}
+            preset={templatePreset}
+            previews={templatePreviews}
+            onPresetChange={(preset) => {
+              templatePreset = preset;
+              templates = preset.templates;
+            }}
+            onChange={(face, value) => {
+              templates = { ...templates, [face]: value };
+            }}
+          />
+        </details>
+      {/if}
     </section>
   {:else if screen === 'review' && loaded}
     <section class="catalog" aria-labelledby="review-title">
@@ -367,6 +399,7 @@
           </button>
         </div>
       </header>
+      <p class="step-help">{messages.review.stepHelp}</p>
       <ReviewTable
         rows={reviewRows}
         onEdit={editReviewCard}
@@ -404,6 +437,7 @@
           </button>
         </div>
       </header>
+      <p class="step-help">{messages.selection.stepHelp}</p>
 
       <dl class="summary">
         <div>
@@ -459,6 +493,7 @@
       <CollectionEditor onAdd={addCollection} />
     </section>
   {:else}
+    <p class="introduction">{messages.import.introduction}</p>
     <section
       class="import-panel"
       class:dragging={draggingFile}
@@ -509,6 +544,7 @@
           </button>
         {/if}
       </div>
+      <p class="step-help import-help">{messages.import.stepHelp}</p>
       <p class="drop-hint">{messages.import.dropHint}</p>
       <div class="import-status" role="status">
         {#if reading}
@@ -576,6 +612,62 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 1rem;
+  }
+
+  .introduction {
+    margin-bottom: 1.5rem;
+    max-width: 65ch;
+  }
+  .step-help {
+    color: var(--muted);
+  }
+  .import-help {
+    grid-column: 1 / -1;
+  }
+  .preview-panel,
+  .settings-panel {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--surface);
+  }
+  .preview-panel h3 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+  .preview-panel p {
+    color: var(--muted);
+    margin-block: 0.5rem;
+  }
+  .preview-panel .error {
+    color: #ffb8c6;
+  }
+  .preview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .preview-grid figure {
+    margin: 0;
+    min-width: 0;
+  }
+  .preview-grid figcaption {
+    margin-bottom: 0.5rem;
+    font-weight: 650;
+  }
+  .preview-grid img {
+    display: block;
+    width: min(100%, 20rem);
+    height: auto;
+    aspect-ratio: 1;
+    background: white;
+  }
+  .settings-panel > summary {
+    cursor: pointer;
+    font-weight: 650;
+  }
+  .settings-panel > :not(summary) {
+    margin-top: 1rem;
   }
 
   .import-panel.dragging {
@@ -731,10 +823,6 @@
 
   .export-settings p {
     color: var(--muted);
-  }
-
-  .export-settings .error {
-    color: #ffb8c6;
   }
 
   .summary {

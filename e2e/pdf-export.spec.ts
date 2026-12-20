@@ -83,6 +83,35 @@ test('exports edited included cards offline in paired A4 sheets', async ({
     page.getByRole('button', { name: 'Download card PDF', exact: true }),
   ).toHaveCount(0);
   await configure.click();
+  await expect(
+    page.getByText('Preview the card faces and download the PDF.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Download card PDF' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: 'Information face preview' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: 'QR face preview' }),
+  ).toBeVisible();
+  const printSettings = page
+    .locator('details.settings-panel')
+    .filter({ has: page.getByText('Print settings', { exact: true }) });
+  const templateSettings = page.locator('details.settings-panel').filter({
+    has: page.locator('summary').getByText('Card templates', { exact: true }),
+  });
+  await expect(printSettings).not.toHaveAttribute('open');
+  await expect(templateSettings).not.toHaveAttribute('open');
+  const downloadPosition = await page
+    .getByRole('button', { name: 'Download card PDF' })
+    .boundingBox();
+  const settingsPosition = await printSettings.boundingBox();
+  expect(downloadPosition?.y).toBeLessThan(settingsPosition?.y ?? 0);
+  await page.getByText('Print settings', { exact: true }).click();
+  await page.getByText('Card templates', { exact: true }).click();
   await expect(review).toHaveCount(0);
   const advanced = page.getByText('Advanced', { exact: true });
   await expect(
@@ -201,6 +230,17 @@ test('exports edited included cards offline in paired A4 sheets', async ({
     review.getByRole('checkbox', { name: 'Include card 00014', exact: true }),
   ).not.toBeChecked();
   await configure.click();
+  await expect(
+    page.getByRole('button', { name: 'Download card PDF' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: 'Information face preview' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: 'QR face preview' }),
+  ).toBeVisible();
+  await page.getByText('Print settings', { exact: true }).click();
+  await page.getByText('Card templates', { exact: true }).click();
   await expect(gameName).toHaveValue('My game');
   await expect(cardSize).toHaveValue('70');
   await expect(cardGap).toHaveValue('5');
