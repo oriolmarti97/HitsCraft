@@ -6,8 +6,10 @@
     parseCatalog,
     type Card,
     type Catalog,
+    type Gameset,
   } from './catalog';
   import GamesetTable from './GamesetTable.svelte';
+  import CollectionEditor from './CollectionEditor.svelte';
   import JsonFormat from './JsonFormat.svelte';
   import PdfExport from './PdfExport.svelte';
   import TemplateEditor from './TemplateEditor.svelte';
@@ -38,7 +40,7 @@
   });
 
   let loaded = $state.raw<{
-    readonly name: string;
+    readonly name: string | null;
     readonly catalog: Catalog;
   } | null>(null);
   const selectedCards = new SvelteSet<Card>();
@@ -107,15 +109,17 @@
       loaded?.catalog.gamesets.flatMap((gameset) =>
         gameset.cards
           .filter((card) => selectedCards.has(card))
-          .map(
-            (card) =>
-              previousRows.get(card) ?? {
-                source: card,
-                gameset,
-                card: { ...card },
-                included: true,
-              },
-          ),
+          .map((card) => {
+            const previous = previousRows.get(card);
+            return previous
+              ? { ...previous, gameset }
+              : {
+                  source: card,
+                  gameset,
+                  card: { ...card },
+                  included: true,
+                };
+          }),
       ) ?? [];
     void showScreen('review');
   }
@@ -137,6 +141,49 @@
   function configureExport(cards: readonly PrintableCard[]) {
     exportCards = cards;
     void showScreen('export');
+  }
+
+  function startManual() {
+    importId += 1;
+    reading = false;
+    loaded = {
+      name: null,
+      catalog: { updatedOn: Math.floor(Date.now() / 1000), gamesets: [] },
+    };
+    selectedCards.clear();
+    reviewRows = [];
+    exportCards = [];
+    gameName = '';
+    cardSize = defaultPrintSettings.cardSize;
+    cardGap = defaultPrintSettings.cardGap;
+    duplexMode = defaultPrintSettings.duplexMode;
+    templatePreset = defaultTemplatePreset;
+    templates = defaultTemplatePreset.templates;
+    void showScreen('selection');
+  }
+
+  function addCollection(gameset: Gameset) {
+    if (!loaded) return;
+    loaded = {
+      ...loaded,
+      catalog: {
+        ...loaded.catalog,
+        gamesets: [...loaded.catalog.gamesets, gameset],
+      },
+    };
+  }
+
+  function changeCollection(gameset: Gameset, cards: readonly Card[]) {
+    if (!loaded) return;
+    loaded = {
+      ...loaded,
+      catalog: {
+        ...loaded.catalog,
+        gamesets: loaded.catalog.gamesets.map((item) =>
+          item === gameset ? { ...item, cards } : item,
+        ),
+      },
+    };
   }
 
   async function importFile(file: File) {
@@ -335,9 +382,9 @@
           <h2 id="selection-title" tabindex="-1" bind:this={screenHeading}>
             {messages.selection.title}
           </h2>
-          <p class="file-status" role="status">
-            {messages.import.opened(loaded.name)}
-          </p>
+          {#if loaded.name}<p class="file-status" role="status">
+              {messages.import.opened(loaded.name)}
+            </p>{/if}
         </div>
         <div class="import-actions">
           <button
@@ -403,10 +450,13 @@
           {gameset}
           {selectedCards}
           onSelectionChange={updateSelection}
+          onAddCard={(card) =>
+            changeCollection(gameset, [...gameset.cards, card])}
         />
       {:else}
         <p class="empty">{messages.catalog.empty}</p>
       {/each}
+      <CollectionEditor onAdd={addCollection} />
     </section>
   {:else}
     <section
@@ -441,6 +491,13 @@
           />
           <span>{messages.import.chooseFile}</span>
         </label>
+        {#if !loaded}<button
+            type="button"
+            class="navigation-control"
+            onclick={startManual}
+          >
+            {messages.import.startManual}
+          </button>{/if}
         {#if loaded}
           <button
             type="button"
@@ -456,7 +513,7 @@
       <div class="import-status" role="status">
         {#if reading}
           <p>{messages.import.reading}</p>
-        {:else if loaded}
+        {:else if loaded?.name}
           <p>{messages.import.opened(loaded.name)}</p>
         {/if}
       </div>
