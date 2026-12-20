@@ -24,8 +24,7 @@
   const id = $props.id();
 </script>
 
-<section class="templates" aria-labelledby={`${id}-title`}>
-  <h3 id={`${id}-title`}>{messages.templates.title}</h3>
+<section class="templates" aria-label={messages.templates.title}>
   <div class="preset-picker">
     <label for={`${id}-preset`}>{messages.templates.preset}</label>
     <select
@@ -97,22 +96,22 @@
           rows="16"
           oninput={(event) => onChange(face, event.currentTarget.value)}
         ></textarea>
+        {#if preview.ok}
+          <img
+            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(preview.svg)}`}
+            alt={messages.templates.editorPreview(face)}
+            width="300"
+            height="300"
+          />
+        {:else}
+          <p class="error">{preview.error}</p>
+        {/if}
         <button
           type="button"
           onclick={() => onChange(face, preset.templates[face])}
         >
           {messages.templates.reset}
         </button>
-        {#if preview.ok}
-          <img
-            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(preview.svg)}`}
-            alt={messages.templates.preview(face)}
-            width="300"
-            height="300"
-          />
-        {:else}
-          <p class="error" role="alert">{preview.error}</p>
-        {/if}
       </section>
     {/each}
   </div>
@@ -121,10 +120,6 @@
 <style>
   .templates {
     min-width: 0;
-  }
-  h3 {
-    margin: 0 0 0.5rem;
-    font-size: 1.125rem;
   }
   p {
     color: var(--muted);

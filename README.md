@@ -47,6 +47,8 @@ Choose **Detect duplicates** to list repeated Spotify IDs among included review 
 
 Choose **Prepare export** in the review screen to open the export settings for the currently included rows in their displayed order. Enter a **Game name** to print it through `{{gameName}}`. The card’s collection name is available separately through `{{collectionName}}`. Leaving the game name blank produces an empty `{{gameName}}` value. Use **Back to review** to adjust the cards. The game name is retained while navigating and cleared when importing a new valid file.
 
+The export screen shows the download button and previews of both faces using the first included card. Open **Print settings** to adjust the game name, card size, spacing and duplex mode. Open **Card templates** to choose and edit the SVG designs; each editor also shows its face below the code.
+
 Choose **Download card PDF** on the configuration screen to export using the edited song, artist, and year. Each square card has the review information on one face and a QR code on the other. The QR encodes `https://www.hitstergame.com/es/{sku}/{CardNumber}`, using the collection SKU and card number, preserving leading zeroes.
 
 Choose the **Card size (mm)** as the side length of each square card. A4 portrait sheets use a centered grid with a minimum 10 mm margin, and the capacity updates automatically. For example, 60 mm cards fit 12 per sheet and 70 mm cards fit 6. Enter a finite positive size up to 190 mm. The SVG designs scale proportionally to the selected physical size and rasterize at 300 dpi.
