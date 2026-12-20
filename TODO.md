@@ -11,5 +11,4 @@ Ideas for future development.
 - [ ] Add dedicated controls for the QR size of PDF exports.
 - [ ] Make cutting marks configurable, including whether and how they are displayed.
 - [ ] Search and filter cards by song, artist, and year to simplify selection in large collections.
-- [ ] Manage cards and collections manually, including adding and removing cards and creating new collections, without editing the source JSON file.
 - [ ] Add translations for the application interface.

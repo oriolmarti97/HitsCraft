@@ -2,6 +2,7 @@
   import type { Card, Gameset } from './catalog';
   import { locale, messages } from './locales/en';
   import { spotifyTrackUrl } from './spotify';
+  import CardEditor from './CardEditor.svelte';
 
   const columns = [
     { key: 'selected', label: messages.selection.column },
@@ -22,10 +23,12 @@
     gameset,
     selectedCards,
     onSelectionChange,
+    onAddCard,
   }: {
     gameset: Gameset;
     selectedCards: ReadonlySet<Card>;
     onSelectionChange: (cards: readonly Card[], checked: boolean) => void;
+    onAddCard: (card: Card) => void;
   } = $props();
   const headingId = $props.id();
   let sort = $state<{ column: SortColumn; direction: SortDirection } | null>(
@@ -165,6 +168,7 @@
   {:else}
     <p class="empty">{messages.gameset.empty}</p>
   {/if}
+  <CardEditor onAdd={onAddCard} />
 </section>
 
 <style>

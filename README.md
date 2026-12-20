@@ -13,6 +13,8 @@ npm run dev
 
 ## Import format
 
+Start without a file to create an empty catalog, or import an existing one. On the selection screen, add collections and cards. Card song, artist, and year can be edited on the review screen. A collection needs a name and SKU, and a card needs a card number. Other card fields and the collection language can be left empty. The SKU and card number are used in Hitster QR links, so the resulting address depends on the values entered. Changes are held in memory and do not modify the source JSON.
+
 The import view shows a complete example JSON file. Choose a file with the file picker or drag and drop one file onto the import panel. Both methods use the same local validation.
 
 The root object has `updated_on` (Unix time in seconds) and a `gamesets` array. Each gameset needs a string `sku` and a `gameset_data` object with string `gameset_name`, string `gameset_language`, and a `cards` array.
@@ -43,9 +45,9 @@ Choose **Detect duplicates** to list repeated Spotify IDs among included review 
 
 ## Printable cards
 
-Choose **Prepare export** in the review screen to open the export settings for the currently included rows in their displayed order. Enter a **Game name** to print it through `{{gameName}}`. The original collection name is available separately through `{{collectionName}}`. Leaving the game name blank produces an empty `{{gameName}}` value. Use **Back to review** to adjust the cards. The game name is retained while navigating and cleared when importing a new valid file.
+Choose **Prepare export** in the review screen to open the export settings for the currently included rows in their displayed order. Enter a **Game name** to print it through `{{gameName}}`. The card’s collection name is available separately through `{{collectionName}}`. Leaving the game name blank produces an empty `{{gameName}}` value. Use **Back to review** to adjust the cards. The game name is retained while navigating and cleared when importing a new valid file.
 
-Choose **Download card PDF** on the configuration screen to export using the edited song, artist, and year. Each square card has the review information on one face and a QR code on the other. The QR encodes `https://www.hitstergame.com/es/{sku}/{CardNumber}`, preserving the original collection SKU, card number, and leading zeroes.
+Choose **Download card PDF** on the configuration screen to export using the edited song, artist, and year. Each square card has the review information on one face and a QR code on the other. The QR encodes `https://www.hitstergame.com/es/{sku}/{CardNumber}`, using the collection SKU and card number, preserving leading zeroes.
 
 Choose the **Card size (mm)** as the side length of each square card. A4 portrait sheets use a centered grid with a minimum 10 mm margin, and the capacity updates automatically. For example, 60 mm cards fit 12 per sheet and 70 mm cards fit 6. Enter a finite positive size up to 190 mm. The SVG designs scale proportionally to the selected physical size and rasterize at 300 dpi.
 
@@ -71,7 +73,7 @@ Both built-in information faces wrap artist and song text using XHTML inside SVG
 
 The default `viewBox="0 0 60 60"` defines a 60 × 60 design that scales to the chosen card size. At a 60 mm card size, one design unit corresponds to one millimeter. Change positions, text sizes, colors, shapes, or gradients using SVG attributes. Use `tspan` for explicit line breaks and `textLength` with `lengthAdjust` to fit longer text. Text layout follows the SVG source. Review the preview when changing typography or placing text near the edges.
 
-Available placeholders are `{{song}}`, `{{author}}`, `{{year}}`, `{{gameName}}`, `{{collectionName}}`, `{{collectionSku}}`, `{{cardNumber}}`, `{{spotifyId}}`, and `{{qr}}`. `{{collectionName}}` and `{{collectionSku}}` come from the original collection, while `{{gameName}}` is shared across the exported cards. Card values are XML-escaped. `{{qr}}` inserts a QR in a unit square, including its white quiet zone. The default QR face places it inside a nested SVG at `x="14" y="14" width="32" height="32"`. Adjust that nested SVG to move or resize it.
+Available placeholders are `{{song}}`, `{{author}}`, `{{year}}`, `{{gameName}}`, `{{collectionName}}`, `{{collectionSku}}`, `{{cardNumber}}`, `{{spotifyId}}`, and `{{qr}}`. `{{collectionName}}` and `{{collectionSku}}` come from the card’s collection, while `{{gameName}}` is shared across the exported cards. Card values are XML-escaped. `{{qr}}` inserts a QR in a unit square, including its white quiet zone. The default QR face places it inside a nested SVG at `x="14" y="14" width="32" height="32"`. Adjust that nested SVG to move or resize it.
 
 Templates can calculate numeric values using `{{= expression}}`, for example `hsl({{= (year * 17 + cardNumber % 31) % 360}}, 44%, 18%)`. Expressions support `year`, `cardNumber`, numeric constants, parentheses, unary signs and `+`, `-`, `*`, `/`, `%`. Empty or nonnumeric card values are treated as zero. Invalid expressions and division by zero prevent export. The built-in SVGs contain their formulas so they can be edited directly.
 

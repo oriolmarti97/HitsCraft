@@ -8,6 +8,7 @@ export const messages = {
     chooseFile: 'Choose JSON file',
     dropHint: 'Drag and drop a JSON file here, or choose a file.',
     oneFile: 'Drop exactly one JSON file.',
+    startManual: 'Start without a file',
     backToSelection: 'Back to selection',
     reading: 'Reading file…',
     opened: (name: string) => `Opened ${name}`,
@@ -24,6 +25,15 @@ export const messages = {
     language: 'English',
     song: 'Example Song',
     author: 'Example Artist',
+  },
+  manual: {
+    addCollection: 'Add collection',
+    createCollection: 'Create collection',
+    collectionName: 'Collection name',
+    skuHelp: 'The SKU is used in each card’s Hitster QR link.',
+    addCard: 'Add card',
+    createCard: 'Create card',
+    numberHelp: 'The card number is used in its Hitster QR link.',
   },
   catalog: {
     collections: 'Collections',
@@ -188,19 +198,19 @@ export const messages = {
       },
       {
         token: '{{collectionName}}',
-        description: 'The original collection name from the imported JSON.',
+        description: 'The name of the card’s collection.',
       },
       {
         token: '{{collectionSku}}',
-        description: 'The original collection SKU from the imported JSON.',
+        description: 'The SKU of the card’s collection.',
       },
       {
         token: '{{cardNumber}}',
-        description: 'The original card number, preserving leading zeroes.',
+        description: 'The card number, preserving leading zeroes.',
       },
       {
         token: '{{spotifyId}}',
-        description: 'The Spotify track ID from the imported JSON.',
+        description: 'The Spotify track ID for the card.',
       },
       {
         token: '{{qr}}',
