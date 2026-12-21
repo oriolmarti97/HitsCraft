@@ -204,6 +204,8 @@ export const messages = {
     download: 'Download card PDF',
     generating: 'Generating PDF…',
     ready: 'PDF ready.',
+    changedDuringGeneration:
+      'PDF generation cancelled because cards or export settings changed. Generate a new PDF.',
     downloadAgain: 'Download PDF again',
     error:
       'Could not generate the PDF. Check the QR URL locale, collection SKU and card number, and that both SVG templates render correctly.',

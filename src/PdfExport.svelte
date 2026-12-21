@@ -31,18 +31,51 @@
   const layout = $derived(
     createPrintLayout(settings.cardSize, settings.cardGap),
   );
+  const exportInput = $derived({
+    cards: cards.map((item) => ({
+      ...item,
+      card: { ...item.card },
+      collection: { ...item.collection },
+      gameName: gameName.trim(),
+      qrLocale: qrLocale.trim(),
+      qrColor,
+    })),
+    templates: { ...templates },
+    settings: { ...settings },
+  });
   let generating = $state(false);
   let error = $state('');
-  let download = $state<{ url: string } | null>(null);
+  let download = $state.raw<{
+    readonly url: string;
+    readonly input: typeof exportInput;
+  } | null>(null);
+  const currentDownload = $derived(
+    download?.input === exportInput ? download : null,
+  );
+  let activeGeneration: {
+    readonly input: typeof exportInput;
+    readonly controller: AbortController;
+  } | null = null;
   let disposed = false;
 
   onDestroy(() => {
     disposed = true;
+    activeGeneration?.controller.abort();
   });
 
-  // Each object URL is released when replaced or when this screen is closed.
+  // Cancel the external generation task when the inputs it captured are replaced.
   $effect(() => {
-    const url = download?.url;
+    const input = exportInput;
+    return () => {
+      if (activeGeneration?.input === input) {
+        activeGeneration.controller.abort();
+      }
+    };
+  });
+
+  // Release the object URL when its inputs change, it is replaced, or the screen closes.
+  $effect(() => {
+    const url = currentDownload?.url;
     return () => {
       if (url) URL.revokeObjectURL(url);
     };
@@ -60,27 +93,38 @@
     generating = true;
     error = '';
     download = null;
-    const name = gameName.trim();
-    const snapshot = cards.map((item) => ({
-      ...item,
-      gameName: name,
-      qrLocale: qrLocale.trim(),
-      qrColor,
-    }));
+    const input = exportInput;
+    const controller = new AbortController();
+    activeGeneration = { input, controller };
 
     try {
-      const bytes = await generateCardPdf(snapshot, templates, settings);
+      const bytes = await generateCardPdf(
+        input.cards,
+        input.templates,
+        input.settings,
+        controller.signal,
+      );
       if (disposed) return;
+      if (controller.signal.aborted || input !== exportInput) {
+        error = messages.pdf.changedDuringGeneration;
+        return;
+      }
       const blob = new Blob([bytes], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
-      download = { url };
+      download = { url, input };
       const link = document.createElement('a');
       link.href = url;
       link.download = 'hitscraft-cards.pdf';
       link.click();
     } catch (problem) {
-      error = templateErrorMessage(problem);
+      if (!disposed) {
+        error =
+          controller.signal.aborted || input !== exportInput
+            ? messages.pdf.changedDuringGeneration
+            : templateErrorMessage(problem);
+      }
     } finally {
+      activeGeneration = null;
       generating = false;
     }
   }
@@ -109,10 +153,14 @@
     {generating ? messages.pdf.generating : messages.pdf.download}
   </button>
   <p role="status">
-    {generating ? messages.pdf.generating : download ? messages.pdf.ready : ''}
+    {generating
+      ? messages.pdf.generating
+      : currentDownload
+        ? messages.pdf.ready
+        : ''}
   </p>
-  {#if download}
-    <a href={download.url} download="hitscraft-cards.pdf">
+  {#if currentDownload}
+    <a href={currentDownload.url} download="hitscraft-cards.pdf">
       {messages.pdf.downloadAgain}
     </a>
   {/if}

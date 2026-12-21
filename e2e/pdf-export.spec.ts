@@ -302,7 +302,14 @@ test('exports edited included cards offline in paired A4 sheets', async ({
   expect(preferences.getPrintScaling()).toBe(PrintScaling.None);
   await expect(page.getByText('PDF ready.', { exact: true })).toBeVisible();
 
+  const repeatDownload = page.getByRole('link', {
+    name: 'Download PDF again',
+    exact: true,
+  });
+  await expect(repeatDownload).toBeVisible();
   await cardSize.fill('0');
+  await expect(repeatDownload).toHaveCount(0);
+  await expect(page.getByText('PDF ready.', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText('greater than 0');
   const downloadButton = page.getByRole('button', {
     name: 'Download card PDF',
@@ -323,6 +330,8 @@ test('exports edited included cards offline in paired A4 sheets', async ({
   const longEdgeDownload = page.waitForEvent('download');
   await downloadButton.click();
   const longEdgeFile = await longEdgeDownload;
+  await expect(repeatDownload).toBeVisible();
+  await expect(page.getByText('PDF ready.', { exact: true })).toBeVisible();
   const longEdgePath = testInfo.outputPath('long-edge-cards.pdf');
   await longEdgeFile.saveAs(longEdgePath);
   const longEdgePdf = await PDFDocument.load(await readFile(longEdgePath));
@@ -338,4 +347,93 @@ test('exports edited included cards offline in paired A4 sheets', async ({
   for (const checkbox of await review.getByRole('checkbox').all())
     await checkbox.uncheck();
   await expect(configure).toBeDisabled();
+});
+
+test('cancels the actual PDF generator after a settings change and allows regeneration', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = async function () {
+      const count =
+        Number(document.documentElement.dataset.pdfRenderCount ?? '0') + 1;
+      document.documentElement.dataset.pdfRenderCount = String(count);
+      if (count === 1) {
+        await new Promise<void>((resolve) => {
+          window.addEventListener('release-pdf-face', () => resolve(), {
+            once: true,
+          });
+        });
+      }
+      await decode.call(this);
+    };
+  });
+  await page.goto('/');
+  await page.getByLabel('Choose JSON file').setInputFiles({
+    name: 'cancel.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        updated_on: 0,
+        gamesets: [
+          {
+            sku: 'set',
+            gameset_data: {
+              gameset_name: 'Collection',
+              gameset_language: 'English',
+              cards: Array.from({ length: 6 }, (_, index) => ({
+                CardNumber: String(index + 1),
+                Spotify: '',
+                HitsCraftData: {
+                  song: `Song ${index + 1}`,
+                  author: 'Artist',
+                  year: '2000',
+                },
+              })),
+            },
+          },
+        ],
+      }),
+    ),
+  });
+  await page.getByRole('checkbox', { name: 'Select all', exact: true }).check();
+  await page.getByRole('button', { name: 'Review selected cards' }).click();
+  await page.getByRole('button', { name: 'Prepare export' }).click();
+  await page.getByText('Print settings', { exact: true }).click();
+  let downloads = 0;
+  page.on('download', () => {
+    downloads += 1;
+  });
+  const button = page.getByRole('button', {
+    name: 'Download card PDF',
+    exact: true,
+  });
+  const renderCount = () =>
+    page.evaluate(() =>
+      Number(document.documentElement.dataset.pdfRenderCount ?? '0'),
+    );
+  await button.click();
+  await expect.poll(renderCount).toBe(1);
+  await page
+    .getByRole('textbox', { name: 'Game name', exact: true })
+    .fill('Updated game');
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event('release-pdf-face')),
+  );
+  await expect(page.getByRole('alert')).toHaveText(
+    'PDF generation cancelled because cards or export settings changed. Generate a new PDF.',
+  );
+  await expect(button).toBeEnabled();
+  await expect(
+    page.getByRole('link', { name: 'Download PDF again', exact: true }),
+  ).toHaveCount(0);
+  expect(await renderCount()).toBe(1);
+  expect(downloads).toBe(0);
+
+  const download = page.waitForEvent('download');
+  await button.click();
+  await download;
+  await expect(page.getByText('PDF ready.', { exact: true })).toBeVisible();
+  expect(await renderCount()).toBe(13);
+  expect(downloads).toBe(1);
 });

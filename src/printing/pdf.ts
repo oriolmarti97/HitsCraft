@@ -32,7 +32,9 @@ export async function generateCardPdf(
   cards: readonly PrintableCard[],
   templates: CardTemplates = defaultTemplatePreset.templates,
   settings: PrintSettings = defaultPrintSettings,
+  signal?: AbortSignal,
 ): Promise<Uint8Array<ArrayBuffer>> {
+  signal?.throwIfAborted();
   if (cards.length === 0) throw new Error('No cards to print');
   const printLayout = createPrintLayout(settings.cardSize, settings.cardGap);
   if (
@@ -42,6 +44,7 @@ export async function generateCardPdf(
     throw new Error('Invalid print settings');
   const { cardsPerSheet } = printLayout;
   const document = await PDFDocument.create();
+  signal?.throwIfAborted();
   document.setTitle('HitsCraft cards');
   document.setCreator('HitsCraft');
   const preferences = document.catalog.getOrCreateViewerPreferences();
@@ -53,6 +56,7 @@ export async function generateCardPdf(
   preferences.setPrintScaling(PrintScaling.None);
 
   for (let start = 0; start < cards.length; start += cardsPerSheet) {
+    signal?.throwIfAborted();
     const front = document.addPage([
       pt(printLayout.paperWidth),
       pt(printLayout.paperHeight),
@@ -65,6 +69,7 @@ export async function generateCardPdf(
     for (const [slot, item] of cards
       .slice(start, start + cardsPerSheet)
       .entries()) {
+      signal?.throwIfAborted();
       const informationPosition = cardPosition(
         slot,
         'information',
@@ -77,9 +82,14 @@ export async function generateCardPdf(
         printLayout,
         settings.duplexMode,
       );
-      const image = await document.embedPng(
-        await renderCardFace(item, templates.information, printLayout.cardSize),
+      const informationPng = await renderCardFace(
+        item,
+        templates.information,
+        printLayout.cardSize,
       );
+      signal?.throwIfAborted();
+      const image = await document.embedPng(informationPng);
+      signal?.throwIfAborted();
       front.drawImage(image, {
         x: pt(informationPosition.x),
         y: pt(
@@ -96,9 +106,14 @@ export async function generateCardPdf(
         informationPosition.y,
         printLayout,
       );
-      const qrImage = await document.embedPng(
-        await renderCardFace(item, templates.qr, printLayout.cardSize),
+      const qrPng = await renderCardFace(
+        item,
+        templates.qr,
+        printLayout.cardSize,
       );
+      signal?.throwIfAborted();
+      const qrImage = await document.embedPng(qrPng);
+      signal?.throwIfAborted();
       back.drawImage(qrImage, {
         x: pt(qrPosition.x),
         y: pt(printLayout.paperHeight - qrPosition.y - printLayout.cardSize),
@@ -106,10 +121,14 @@ export async function generateCardPdf(
         height: pt(printLayout.cardSize),
       });
       drawCutBorder(back, qrPosition.x, qrPosition.y, printLayout);
+      // Process user input between cards so a changed configuration can cancel the export.
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      signal?.throwIfAborted();
     }
-    // Let the browser paint the busy state between sheets in a large export.
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
   }
 
-  return new Uint8Array(await document.save());
+  signal?.throwIfAborted();
+  const bytes = await document.save();
+  signal?.throwIfAborted();
+  return new Uint8Array(bytes);
 }
