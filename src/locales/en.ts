@@ -7,6 +7,14 @@ export const messages = {
     license: 'License',
     help: 'Help',
     about: 'About',
+    aboutPurpose:
+      'HitsCraft creates custom printable music cards designed for use with the official Hitster app. Import a JSON collection or create one manually, select songs, edit their displayed details, and export a double-sided PDF with customizable card designs.',
+    aboutFormat:
+      'The JSON format matches the data on the Hitster website, with an additional HitsCraftData attribute on each card for its song, artist, and year.',
+    aboutQr:
+      'Each QR code links to a Hitster card using its locale, collection SKU, and card number. These must identify an existing card supported by Hitster. Editing the printed song information does not change the track opened by the QR code.',
+    aboutPrivacy:
+      'Your collections and card data are processed locally in your browser. Changes are kept in memory and are lost when you close or reload the page.',
     collaborators: 'Collaborators',
     repository: 'GitHub',
     close: 'Close',
@@ -16,6 +24,35 @@ export const messages = {
       'This free software license allows you to use, modify, and share the software. It requires source code to remain available under the same license when distributing modified versions or making them available to users over a network.',
     licenseFsfLink: 'GNU AGPL on the Free Software Foundation website',
     footerNavigation: 'Footer',
+  },
+  help: {
+    jsonTitle: 'Getting a JSON file',
+    jsonDownload: 'Download the original Hitster gameset database:',
+    jsonDownloadLink: 'Hitster gameset database (JSON)',
+    jsonPrepare:
+      'Use HitsCraftJSON to add the song information required by HitsCraft:',
+    jsonProjectLink: 'HitsCraftJSON on GitHub',
+    jsonAlternative:
+      'Alternatively, use your own script and data source to add HitsCraftData to each card, with string fields song, author, and year. The import screen shows the expected JSON structure.',
+    qrTitle: 'QR code URLs',
+    qrIntro: 'QR codes use the same URL format as the official Hitster games:',
+    qrDetails:
+      'The locale is chosen in Print settings; collection is the collection SKU and cardnum is the card number. HitsCraft does not check whether the SKU or card number identifies a valid Hitster card, so verify them before printing.',
+    templatesTitle: 'Editing card templates',
+    templatesIntro:
+      'After selecting and reviewing cards, choose Prepare export and open Card templates.',
+    templatesSelect:
+      'Choose a template pair to load both faces. Selecting another pair replaces edits on both faces.',
+    templatesEdit:
+      'Edit the SVG for each face. Use the previews to check your changes and the Available placeholders guide to insert card data and the QR code.',
+    templatesReset:
+      'Choose Reset template to restore that face from the selected pair. Advanced contains examples for wrapping long text and using calculations.',
+    templatesPersistence:
+      'Template edits remain available while navigating within the current session, but reset when you load a new file or reload the page.',
+    contributeTitle: 'Contributing',
+    contributeIntro:
+      'Visit the GitHub repository to report a problem, suggest an improvement, or contribute changes through a pull request.',
+    repository: 'HitsCraft on GitHub',
   },
   import: {
     title: 'Import card collections',

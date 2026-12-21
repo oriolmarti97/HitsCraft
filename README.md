@@ -4,6 +4,8 @@ HitsCraft is a browser-based project for custom music cards. The import screen v
 
 The footer provides access to the license, help, application information, collaborators, and the GitHub repository. The information dialogs preserve the current work.
 
+Help explains how to obtain and prepare a JSON file, how QR URLs are constructed, how to edit card templates, and how to contribute to the project.
+
 ## Development
 
 Use Node.js 22.13+ or 24+ and npm. If you use nvm, run `nvm use 22` to select an installed Node.js 22 release.
@@ -14,6 +16,8 @@ npm run dev
 ```
 
 ## Import format
+
+The JSON format matches the data on the Hitster website, with an additional `HitsCraftData` attribute on each card for its song, artist, and year.
 
 Start without a file to create an empty catalog, or import an existing one. On the selection screen, add collections and cards. Card song, artist, and year can be edited on the review screen. A collection needs a name and SKU, and a card needs a card number. Other card fields and the collection language can be left empty. The SKU and card number are used in Hitster QR links, so the resulting address depends on the values entered. Changes are held in memory and do not modify the source JSON.
 

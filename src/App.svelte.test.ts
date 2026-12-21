@@ -53,10 +53,56 @@ test('opens footer information without losing the selected cards', async () => {
   await expect
     .element(screen.getByRole('dialog', { name: 'Help' }))
     .toBeVisible();
+  await expect
+    .element(screen.getByRole('heading', { name: 'Getting a JSON file' }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole('heading', { name: 'QR code URLs' }))
+    .toBeVisible();
+  await expect
+    .element(
+      screen.getByText(
+        'https://www.hitstergame.com/{locale}/{collection}/{cardnum}',
+      ),
+    )
+    .toBeVisible();
+  await expect
+    .element(
+      screen.getByRole('link', { name: 'Hitster gameset database (JSON)' }),
+    )
+    .toHaveAttribute(
+      'href',
+      'https://hitster.jumboplay.com/hitster-assets/gameset_database.json',
+    );
+  await expect
+    .element(screen.getByRole('link', { name: 'HitsCraftJSON on GitHub' }))
+    .toHaveAttribute('href', 'https://github.com/oriolmarti97/HitsCraftJSON');
+  await expect
+    .element(screen.getByRole('heading', { name: 'Editing card templates' }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole('heading', { name: 'Contributing' }))
+    .toBeVisible();
   await screen.getByRole('button', { name: 'Close' }).click();
   await screen.getByRole('button', { name: 'About', exact: true }).click();
   await expect
     .element(screen.getByRole('dialog', { name: 'About' }))
+    .toBeVisible();
+  await expect
+    .element(
+      screen.getByText(
+        'HitsCraft creates custom printable music cards designed for use with the official Hitster app.',
+        { exact: false },
+      ),
+    )
+    .toBeVisible();
+  await expect
+    .element(
+      screen.getByText(
+        'Editing the printed song information does not change the track opened by the QR code.',
+        { exact: false },
+      ),
+    )
     .toBeVisible();
   await screen.getByRole('button', { name: 'Close' }).click();
   await expect.element(card).toBeChecked();
