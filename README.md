@@ -4,6 +4,8 @@ HitsCraft is a browser-based project for custom music cards. The import screen v
 
 The footer provides access to the license, help, application information, collaborators, and the GitHub repository. The information dialogs preserve the current work.
 
+Collaborators are listed in `src/collaborators.ts`. Each entry has a name, a profile URL, and a list of contributions, each with a date or period and a description.
+
 Help explains how to obtain and prepare a JSON file, how QR URLs are constructed, how to edit card templates, and how to contribute to the project.
 
 ## Development
