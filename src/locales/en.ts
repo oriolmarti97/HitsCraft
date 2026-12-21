@@ -160,6 +160,15 @@ export const messages = {
     ) =>
       `Row ${numberFormatter.format(position)} · ${song} · ${collection} (${sku}) · Card ${number}`,
   },
+  pagination: {
+    first: 'First page',
+    previous: 'Previous page',
+    next: 'Next page',
+    last: 'Last page',
+    page: 'Page',
+    of: (total: number) => `of ${numberFormatter.format(total)}`,
+    go: 'Go',
+  },
   pdf: {
     configure: 'Configure export',
     stepHelp:
@@ -167,7 +176,34 @@ export const messages = {
     printSettings: 'Print settings',
     previewTitle: 'Card preview',
     previewHelp:
-      'Previewing the first included card. Other cards use their own information and colors.',
+      'Each page shows one card with both faces, in export order. Check long titles and artist names for clipped text.',
+    previewNavigation: 'Browse card previews',
+    previewPosition: (
+      position: number,
+      total: number,
+      collection: string,
+      sku: string,
+      number: string,
+    ) =>
+      `Page ${numberFormatter.format(position)} of ${numberFormatter.format(total)}: ${collection} (${sku}) · Card ${number}`,
+    validationFailed: 'Fix the following card errors before exporting:',
+    renderError:
+      'Could not render this face as an image. Check the SVG template and browser support.',
+    missingSku:
+      'The collection SKU is empty. Correct it in the source JSON before importing again.',
+    missingCardNumber:
+      'The card number is empty. Correct it in the source JSON before importing again.',
+    invalidIdentifiers:
+      'The collection SKU or card number cannot be encoded in a QR URL.',
+    cardError: (
+      position: number,
+      collection: string,
+      sku: string,
+      number: string,
+      face: string,
+      error: string,
+    ) =>
+      `${collection} (${sku}) · Card "${number}" · ${face} · Position ${numberFormatter.format(position)}: ${error}`,
     previewFaces: { information: 'Information face', qr: 'QR face' },
     backToReview: 'Back to review',
     gameName: 'Game name',
@@ -220,7 +256,7 @@ export const messages = {
       'midnight-gold': 'Midnight & gold',
     },
     instructions:
-      'Edit each face as static SVG. The default viewBox is a 60 × 60 design that scales to the chosen card size. Previews use the first included card. Use presentation attributes for SVG styling and XHTML inside foreignObject for wrapped text.',
+      'Edit each face as static SVG. The default viewBox is a 60 × 60 design that scales to the chosen card size. Previews use the card selected in the card preview navigator. Use presentation attributes for SVG styling and XHTML inside foreignObject for wrapped text.',
     placeholderTitle: 'Available placeholders',
     placeholderHelp:
       'Use these fields on either face. Place {{qr}} inside an SVG element to position and size the generated code.',

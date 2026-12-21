@@ -11,6 +11,7 @@ import {
 import { renderCardFace } from './template';
 import type { CardTemplates } from './svg-templates';
 import { defaultTemplatePreset } from './template-presets';
+import { CardExportError } from './card-export-error';
 
 function drawCutBorder(
   page: PDFPage,
@@ -26,6 +27,28 @@ function drawCutBorder(
     borderWidth: 0.3,
     borderColor: rgb(0.65, 0.65, 0.65),
   });
+}
+
+async function embedCardFace(
+  document: PDFDocument,
+  item: PrintableCard,
+  position: number,
+  face: keyof CardTemplates,
+  templates: CardTemplates,
+  cardSize: number,
+  signal?: AbortSignal,
+) {
+  try {
+    signal?.throwIfAborted();
+    const png = await renderCardFace(item, templates[face], cardSize);
+    signal?.throwIfAborted();
+    const image = await document.embedPng(png);
+    signal?.throwIfAborted();
+    return image;
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw new CardExportError(item, position, face, error);
+  }
 }
 
 export async function generateCardPdf(
@@ -82,14 +105,15 @@ export async function generateCardPdf(
         printLayout,
         settings.duplexMode,
       );
-      const informationPng = await renderCardFace(
+      const image = await embedCardFace(
+        document,
         item,
-        templates.information,
+        start + slot + 1,
+        'information',
+        templates,
         printLayout.cardSize,
+        signal,
       );
-      signal?.throwIfAborted();
-      const image = await document.embedPng(informationPng);
-      signal?.throwIfAborted();
       front.drawImage(image, {
         x: pt(informationPosition.x),
         y: pt(
@@ -106,14 +130,15 @@ export async function generateCardPdf(
         informationPosition.y,
         printLayout,
       );
-      const qrPng = await renderCardFace(
+      const qrImage = await embedCardFace(
+        document,
         item,
-        templates.qr,
+        start + slot + 1,
+        'qr',
+        templates,
         printLayout.cardSize,
+        signal,
       );
-      signal?.throwIfAborted();
-      const qrImage = await document.embedPng(qrPng);
-      signal?.throwIfAborted();
       back.drawImage(qrImage, {
         x: pt(qrPosition.x),
         y: pt(printLayout.paperHeight - qrPosition.y - printLayout.cardSize),

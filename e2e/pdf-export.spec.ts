@@ -307,6 +307,10 @@ test('exports edited included cards offline in paired A4 sheets', async ({
     exact: true,
   });
   await expect(repeatDownload).toBeVisible();
+  const currentPdf = (await repeatDownload.getAttribute('href')) ?? '';
+  await page.getByRole('button', { name: 'Next page', exact: true }).click();
+  await expect(repeatDownload).toHaveAttribute('href', currentPdf);
+  await expect(page.getByText('PDF ready.', { exact: true })).toBeVisible();
   await cardSize.fill('0');
   await expect(repeatDownload).toHaveCount(0);
   await expect(page.getByText('PDF ready.', { exact: true })).toHaveCount(0);

@@ -100,3 +100,27 @@ test('processes a queued cancellation before starting the next card on the same 
   expect(renderCardFace).toHaveBeenCalledTimes(2);
   expect(save).not.toHaveBeenCalled();
 });
+
+test.each([
+  { failAt: 1, position: 1, face: 'information' },
+  { failAt: 2, position: 1, face: 'qr' },
+  { failAt: 3, position: 2, face: 'information' },
+])(
+  'attaches card and face context to a rendering failure at face $failAt',
+  async ({ failAt, position, face }) => {
+    const failure = new Error('Image decoding failed');
+    const save = vi.spyOn(PDFDocument.prototype, 'save');
+    vi.mocked(renderCardFace).mockImplementation(async () => {
+      if (vi.mocked(renderCardFace).mock.calls.length === failAt) throw failure;
+      return png;
+    });
+    await expect(generateCardPdf(cards)).rejects.toMatchObject({
+      name: 'CardExportError',
+      item: cards[position - 1],
+      position,
+      face,
+      cause: failure,
+    });
+    expect(save).not.toHaveBeenCalled();
+  },
+);
