@@ -1,6 +1,6 @@
 import QRCode from 'qrcode';
 import { evaluateFormula } from './formula';
-import { cardRasterSize, defaultPrintSettings, hitsterCardUrl, type PrintableCard } from './layout';
+import { cardRasterSize, defaultQrColor, defaultPrintSettings, hitsterCardUrl, type PrintableCard } from './layout';
 
 export interface CardTemplates {
   readonly information: string;
@@ -24,19 +24,24 @@ function escapeXml(value: string): string {
 }
 
 function qrMarkup(item: PrintableCard): string {
-  const { modules } = QRCode.create(hitsterCardUrl(item.collection.sku, item.card.number), {
+  const color = item.qrColor ?? defaultQrColor;
+  if (!/^#[\da-f]{6}$/i.test(color)) throw new Error('Invalid QR color');
+
+  const background = `#${(0xffffff ^ parseInt(color.slice(1), 16)).toString(16).padStart(6, '0')}`;
+
+  const { modules } = QRCode.create(hitsterCardUrl(item.collection.sku, item.card.number, item.qrLocale), {
     errorCorrectionLevel: 'M',
   });
-  const size = modules.size + 8;
+  const size = modules.size;
   const rectangles: string[] = [];
 
   for (let row = 0; row < modules.size; row += 1) {
     for (let column = 0; column < modules.size; column += 1) {
-      if (modules.get(row, column)) rectangles.push(`<rect x="${column + 4}" y="${row + 4}" width="1" height="1" />`);
+      if (modules.get(row, column)) rectangles.push(`<rect x="${column}" y="${row}" width="1" height="1" />`);
     }
   }
 
-  return `<svg viewBox="0 0 ${size} ${size}" width="1" height="1"><rect width="${size}" height="${size}" fill="white" /><g fill="black">${rectangles.join('')}</g></svg>`;
+  return `<svg viewBox="0 0 ${size} ${size}" width="1" height="1"><rect width="${size}" height="${size}" fill="${background}" /><g fill="${color}">${rectangles.join('')}</g></svg>`;
 }
 
 function validateSvg(source: string): SVGSVGElement {

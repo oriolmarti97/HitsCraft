@@ -21,7 +21,10 @@
   import { previewTemplate } from './template-previews';
   import {
     createPrintLayout,
+    defaultQrColor,
+    defaultQrLocale,
     defaultPrintSettings,
+    validQrLocale,
     type DuplexMode,
     type PrintableCard,
   } from './printing/layout';
@@ -47,6 +50,9 @@
   let reviewRows = $state.raw<readonly ReviewRow[]>([]);
   let exportCards = $state.raw<readonly PrintableCard[]>([]);
   let gameName = $state('');
+  let qrLocale = $state(defaultQrLocale);
+  let qrColor = $state(defaultQrColor);
+  const qrLocales = ['br', 'ca', 'fr', 'de', 'hu', 'nl', 'nordics', 'pl', 'es'];
   let cardSize = $state<number | undefined>(defaultPrintSettings.cardSize);
   let cardGap = $state<number | undefined>(defaultPrintSettings.cardGap);
   let duplexMode = $state<DuplexMode>(defaultPrintSettings.duplexMode);
@@ -66,6 +72,8 @@
     const card = {
       ...first,
       gameName: gameName.trim(),
+      qrLocale: qrLocale.trim(),
+      qrColor,
     };
     return {
       information: previewTemplate(
@@ -73,7 +81,9 @@
         card,
         printLayout?.cardSize,
       ),
-      qr: previewTemplate(templates.qr, card, printLayout?.cardSize),
+      qr: validQrLocale(qrLocale)
+        ? previewTemplate(templates.qr, card, printLayout?.cardSize)
+        : { ok: false as const, error: messages.pdf.invalidQrLocale },
     };
   });
   let screen = $state<Screen>('import');
@@ -154,6 +164,8 @@
     reviewRows = [];
     exportCards = [];
     gameName = '';
+    qrLocale = defaultQrLocale;
+    qrColor = defaultQrColor;
     cardSize = defaultPrintSettings.cardSize;
     cardGap = defaultPrintSettings.cardGap;
     duplexMode = defaultPrintSettings.duplexMode;
@@ -200,6 +212,8 @@
         reviewRows = [];
         exportCards = [];
         gameName = '';
+        qrLocale = defaultQrLocale;
+        qrColor = defaultQrColor;
         cardSize = defaultPrintSettings.cardSize;
         cardGap = defaultPrintSettings.cardGap;
         duplexMode = defaultPrintSettings.duplexMode;
@@ -272,6 +286,8 @@
       <PdfExport
         cards={exportCards}
         {gameName}
+        {qrLocale}
+        {qrColor}
         {templates}
         settings={printSettings}
         templatesValid={templatePreviews?.information.ok === true &&
@@ -316,6 +332,27 @@
             aria-describedby="game-name-help"
           />
           <p id="game-name-help">{messages.pdf.gameNameHelp}</p>
+          <label for="qr-locale">{messages.pdf.qrLocale}</label>
+          <input
+            id="qr-locale"
+            type="text"
+            list="qr-locales"
+            bind:value={qrLocale}
+            aria-describedby="qr-locale-help"
+            aria-invalid={!validQrLocale(qrLocale)}
+          />
+          <datalist id="qr-locales">
+            {#each qrLocales as value (value)}<option {value}></option>{/each}
+          </datalist>
+          <p id="qr-locale-help">{messages.pdf.qrLocaleHelp}</p>
+          <label for="qr-color">{messages.pdf.qrColor}</label>
+          <input
+            id="qr-color"
+            type="color"
+            bind:value={qrColor}
+            aria-describedby="qr-color-help"
+          />
+          <p id="qr-color-help">{messages.pdf.qrColorHelp}</p>
           <label for="card-size">{messages.pdf.cardSize}</label>
           <input
             id="card-size"

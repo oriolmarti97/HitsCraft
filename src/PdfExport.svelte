@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte';
   import {
     createPrintLayout,
+    validQrLocale,
     type PrintableCard,
     type PrintSettings,
   } from './printing/layout';
@@ -13,12 +14,16 @@
   let {
     cards,
     gameName,
+    qrLocale,
+    qrColor,
     templates,
     templatesValid,
     settings,
   }: {
     cards: readonly PrintableCard[];
     gameName: string;
+    qrLocale: string;
+    qrColor: string;
     templates: CardTemplates;
     templatesValid: boolean;
     settings: PrintSettings;
@@ -44,7 +49,14 @@
   });
 
   async function exportPdf() {
-    if (generating || cards.length === 0 || !templatesValid || !layout) return;
+    if (
+      generating ||
+      cards.length === 0 ||
+      !templatesValid ||
+      !layout ||
+      !validQrLocale(qrLocale)
+    )
+      return;
     generating = true;
     error = '';
     download = null;
@@ -52,6 +64,8 @@
     const snapshot = cards.map((item) => ({
       ...item,
       gameName: name,
+      qrLocale: qrLocale.trim(),
+      qrColor,
     }));
 
     try {
@@ -85,7 +99,11 @@
   {/if}
   <button
     type="button"
-    disabled={generating || cards.length === 0 || !templatesValid || !layout}
+    disabled={generating ||
+      cards.length === 0 ||
+      !templatesValid ||
+      !layout ||
+      !validQrLocale(qrLocale)}
     onclick={exportPdf}
   >
     {generating ? messages.pdf.generating : messages.pdf.download}
