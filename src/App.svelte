@@ -52,7 +52,10 @@
     readonly catalog: Catalog;
   } | null>(null);
   const selectedCards = new SvelteSet<Card>();
-  let reviewRows = $state.raw<readonly ReviewRow[]>([]);
+  let reviewedRows = $state.raw<readonly ReviewRow[]>([]);
+  const reviewRows = $derived(
+    reviewedRows.filter((row) => selectedCards.has(row.source)),
+  );
   let exportCards = $state.raw<readonly PrintableCard[]>([]);
   let gameName = $state('');
   let qrLocale = $state(defaultQrLocale);
@@ -126,11 +129,11 @@
   }
 
   function reviewSelection() {
-    const previousRows = new Map(reviewRows.map((row) => [row.source, row]));
-    reviewRows =
+    const previousRows = new Map(reviewedRows.map((row) => [row.source, row]));
+    reviewedRows =
       loaded?.catalog.gamesets.flatMap((gameset) =>
         gameset.cards
-          .filter((card) => selectedCards.has(card))
+          .filter((card) => selectedCards.has(card) || previousRows.has(card))
           .map((card) => {
             const previous = previousRows.get(card);
             return previous
@@ -147,7 +150,7 @@
   }
 
   function editReviewCard(source: Card, field: EditableField, value: string) {
-    reviewRows = reviewRows.map((row) =>
+    reviewedRows = reviewedRows.map((row) =>
       row.source === source
         ? { ...row, card: { ...row.card, [field]: value } }
         : row,
@@ -155,7 +158,7 @@
   }
 
   function includeReviewCard(source: Card, included: boolean) {
-    reviewRows = reviewRows.map((row) =>
+    reviewedRows = reviewedRows.map((row) =>
       row.source === source ? { ...row, included } : row,
     );
   }
@@ -173,7 +176,7 @@
       catalog: { updatedOn: Math.floor(Date.now() / 1000), gamesets: [] },
     };
     selectedCards.clear();
-    reviewRows = [];
+    reviewedRows = [];
     exportCards = [];
     gameName = '';
     qrLocale = defaultQrLocale;
@@ -221,7 +224,7 @@
       if (currentImport === importId) {
         loaded = { name: file.name, catalog };
         selectedCards.clear();
-        reviewRows = [];
+        reviewedRows = [];
         exportCards = [];
         gameName = '';
         qrLocale = defaultQrLocale;
