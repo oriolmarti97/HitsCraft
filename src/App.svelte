@@ -15,6 +15,8 @@
   import PdfExport from './PdfExport.svelte';
   import TemplateEditor from './TemplateEditor.svelte';
   import Help from './Help.svelte';
+  import Collaborators from './Collaborators.svelte';
+  import { collaborators } from './collaborators';
   import type { CardTemplates } from './printing/svg-templates';
   import {
     defaultTemplatePreset,
@@ -661,6 +663,8 @@
     <p>{messages.information.aboutPrivacy}</p>
   {:else if informationPage === 'help'}
     <Help />
+  {:else if informationPage === 'collaborators'}
+    <Collaborators people={collaborators} />
   {/if}
 </dialog>
 

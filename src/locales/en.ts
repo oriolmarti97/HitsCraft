@@ -16,6 +16,7 @@ export const messages = {
     aboutPrivacy:
       'Your collections and card data are processed locally in your browser. Changes are kept in memory and are lost when you close or reload the page.',
     collaborators: 'Collaborators',
+    noCollaborators: 'No collaborators listed yet.',
     repository: 'GitHub',
     close: 'Close',
     licenseNotice:

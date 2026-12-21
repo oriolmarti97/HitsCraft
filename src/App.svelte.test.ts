@@ -46,6 +46,9 @@ test('opens footer information without losing the selected cards', async () => {
   await expect
     .element(screen.getByRole('dialog', { name: 'Collaborators' }))
     .toBeVisible();
+  await expect
+    .element(screen.getByText('No collaborators listed yet.'))
+    .toBeVisible();
   await screen.getByRole('button', { name: 'Close' }).click();
   await expect.element(card).toBeChecked();
 
