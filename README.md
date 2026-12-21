@@ -59,6 +59,8 @@ The export screen shows the download button and previews of both faces using the
 
 Choose **Download card PDF** on the configuration screen to export using the edited song, artist, and year. Each square card has the review information on one face and a QR code on the other. The QR encodes `https://www.hitstergame.com/{locale}/{sku}/{CardNumber}`, using the configured locale, collection SKU and card number, preserving leading zeroes.
 
+The **PDF ready** status and **Download PDF again** link apply only to the inputs used for that export. Changing cards, templates, or print settings removes the previous download link and ready status. Changing inputs during generation or leaving the export screen cancels generation between rendering and embedding steps, without processing the remaining cards. A rendering or compression operation already in progress may finish before cancellation is observed. No outdated result is downloaded; generate a new PDF with the current inputs.
+
 Choose the **Card size (mm)** as the side length of each square card. A4 portrait sheets use a centered grid with a minimum 10 mm margin, and the capacity updates automatically. For example, 60 mm cards fit 12 per sheet and 70 mm cards fit 6. Enter a finite positive size up to 190 mm. The SVG designs scale proportionally to the selected physical size and rasterize at 300 dpi.
 
 Set **Space between cards (mm)** to add a horizontal and vertical gap for cutting. The grid remains centered, and capacity adjusts to the selected size and gap. For example, 60 mm cards with a 6 mm gap fit 8 per sheet. The default gap is 0 mm. The gap applies to both sides and is retained while navigating; importing a new valid file restores the default.
