@@ -4,7 +4,11 @@ export interface PrintableCard {
   readonly card: Card;
   readonly collection: { readonly name: string; readonly sku: string };
   readonly gameName?: string;
+  readonly qrLocale?: string;
+  readonly qrColor?: string;
 }
+
+export const defaultQrColor = '#000000';
 
 export type DuplexMode = 'long-edge' | 'short-edge';
 
@@ -105,8 +109,25 @@ export function cardPosition(
   };
 }
 
-export function hitsterCardUrl(sku: string, number: string): string {
-  if (!sku.trim() || !number.trim())
-    throw new Error('Missing collection SKU or card number');
-  return `https://www.hitstergame.com/es/${encodeURIComponent(sku)}/${encodeURIComponent(number)}`;
+export const defaultQrLocale = 'es';
+
+export function validQrLocale(value: string): boolean {
+  const locale = value.trim();
+  if (locale === '' || locale === '.' || locale === '..') return false;
+  try {
+    encodeURIComponent(locale);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function hitsterCardUrl(
+  sku: string,
+  number: string,
+  locale = defaultQrLocale,
+): string {
+  if (!sku.trim() || !number.trim() || !validQrLocale(locale))
+    throw new Error('Missing collection SKU, card number, or QR locale');
+  return `https://www.hitstergame.com/${encodeURIComponent(locale.trim())}/${encodeURIComponent(sku)}/${encodeURIComponent(number)}`;
 }

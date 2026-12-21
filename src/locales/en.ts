@@ -121,6 +121,14 @@ export const messages = {
     gameName: 'Game name',
     gameNameHelp:
       'Use {{gameName}} in your templates to print this name. Leave blank to omit the game name.',
+    qrLocale: 'QR URL locale',
+    qrColor: 'QR color',
+    qrColorHelp:
+      'The QR background uses the inverse color. Dark colors provide better contrast for scanning; test your printed QR codes.',
+    qrLocaleHelp:
+      'Choose or enter the locale segment used in Hitster QR links, for example es or fr.',
+    invalidQrLocale:
+      'Enter a valid QR URL locale. The values . and .. are not allowed.',
     cardSize: 'Card size (mm)',
     cardSizeHelp:
       'Side length of each square card. The SVG designs scale to this size. Cards are centered on A4 with at least 10 mm of margin.',
@@ -146,7 +154,7 @@ export const messages = {
     ready: 'PDF ready.',
     downloadAgain: 'Download PDF again',
     error:
-      'Could not generate the PDF. Check that included cards have a collection SKU and card number, and that both SVG templates render correctly.',
+      'Could not generate the PDF. Check the QR URL locale, collection SKU and card number, and that both SVG templates render correctly.',
   },
   templates: {
     title: 'Card templates',
@@ -230,7 +238,7 @@ export const messages = {
       {
         token: '{{qr}}',
         description:
-          'A generated QR pointing to https://www.hitstergame.com/es/{sku}/{cardNumber}. It occupies a 1 × 1 unit square and includes its white quiet zone.',
+          'A generated QR pointing to https://www.hitstergame.com/{locale}/{sku}/{cardNumber}. It occupies a 1 × 1 unit square with no surrounding margin; add any margin in the template.',
       },
     ],
     faces: { information: 'Information face SVG', qr: 'QR face SVG' },

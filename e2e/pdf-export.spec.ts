@@ -112,6 +112,41 @@ test('exports edited included cards offline in paired A4 sheets', async ({
   expect(downloadPosition?.y).toBeLessThan(settingsPosition?.y ?? 0);
   await page.getByText('Print settings', { exact: true }).click();
   await page.getByText('Card templates', { exact: true }).click();
+  const localeInput = page.getByRole('combobox', { name: 'QR URL locale' });
+  await expect(localeInput).toHaveValue('es');
+  expect(
+    await page
+      .locator('#qr-locales option')
+      .evaluateAll((options) =>
+        options.map((option) => option.getAttribute('value')),
+      ),
+  ).toEqual(['br', 'ca', 'fr', 'de', 'hu', 'nl', 'nordics', 'pl', 'es']);
+  const qrPreviewImage = page.getByRole('img', {
+    name: 'QR face preview',
+    exact: true,
+  });
+  const originalQr = await qrPreviewImage.getAttribute('src');
+  const qrColor = page.getByLabel('QR color', { exact: true });
+  await expect(qrColor).toHaveValue('#000000');
+  await qrColor.fill('#123456');
+  await expect(qrPreviewImage).not.toHaveAttribute('src', originalQr ?? '');
+  const coloredQr = decodeURIComponent(
+    (await qrPreviewImage.getAttribute('src')) ?? '',
+  );
+  expect(coloredQr).toContain('fill="#123456"');
+  expect(coloredQr).toContain('fill="#edcba9"');
+  await localeInput.fill('fr');
+  await expect(qrPreviewImage).not.toHaveAttribute('src', originalQr ?? '');
+  await localeInput.fill('custom-locale');
+  await expect(qrPreviewImage).toBeVisible();
+  await localeInput.fill('');
+  await expect(
+    page.getByText('Enter a valid QR URL locale.', { exact: false }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Download card PDF' }),
+  ).toBeDisabled();
+  await localeInput.fill('fr');
   await expect(review).toHaveCount(0);
   const advanced = page.getByText('Advanced', { exact: true });
   await expect(
@@ -242,6 +277,7 @@ test('exports edited included cards offline in paired A4 sheets', async ({
   await page.getByText('Print settings', { exact: true }).click();
   await page.getByText('Card templates', { exact: true }).click();
   await expect(gameName).toHaveValue('My game');
+  await expect(localeInput).toHaveValue('fr');
   await expect(cardSize).toHaveValue('70');
   await expect(cardGap).toHaveValue('5');
   await expect(duplexMode).toHaveValue('short-edge');

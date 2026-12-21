@@ -52,7 +52,6 @@ ${cardTextStyle}
   <rect width="60" height="60" fill="url(#qr-background)" />
   <circle cx="0" cy="0" r="25" fill="#75e4c4" opacity="0.08" />
   <circle cx="60" cy="60" r="25" fill="#75e4c4" opacity="0.08" />
-  <rect x="11.5" y="11.5" width="37" height="37" rx="3" fill="white" />
   <svg x="14" y="14" width="32" height="32" viewBox="0 0 1 1">
     {{qr}}
   </svg>
@@ -78,7 +77,6 @@ ${cardTextStyle}
   <rect width="60" height="60" fill="#e9c779" />
   <rect x="3" y="3" width="54" height="54" rx="2" fill="none" stroke="#142338" stroke-width="0.3" />
   <rect x="10" y="10" width="40" height="40" rx="2" fill="#142338" />
-  <rect x="12" y="12" width="36" height="36" rx="1" fill="white" />
   <svg x="14" y="14" width="32" height="32" viewBox="0 0 1 1">
     {{qr}}
   </svg>

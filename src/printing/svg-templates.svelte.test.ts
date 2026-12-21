@@ -3,6 +3,7 @@ import { buildCardSvg, SvgTemplateError } from './svg-templates';
 import { defaultTemplatePreset, templatePresets } from './template-presets';
 import { evaluateFormula } from './formula';
 import { renderCardFace } from './template';
+import QRCode from 'qrcode';
 
 const item = {
   card: {
@@ -15,6 +16,50 @@ const item = {
   collection: { name: 'My collection', sku: 'aaaa0008' },
   gameName: 'My game',
 };
+
+test('encodes the configured locale in the generated QR modules', () => {
+  const source = defaultTemplatePreset.templates.qr;
+  for (const locale of ['es', 'fr', 'custom-locale']) {
+    const svg = buildCardSvg(source, { ...item, qrLocale: locale });
+    const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const modules = QRCode.create(
+      `https://www.hitstergame.com/${locale}/aaaa0008/00001`,
+      { errorCorrectionLevel: 'M' },
+    ).modules;
+    expect(
+      document
+        .querySelector('g[fill="#000000"]')
+        ?.parentElement?.getAttribute('viewBox'),
+    ).toBe(`0 0 ${modules.size} ${modules.size}`);
+    const dark = new Set(
+      [...document.querySelectorAll('g[fill="#000000"] rect')].map(
+        (rect) => `${rect.getAttribute('x')},${rect.getAttribute('y')}`,
+      ),
+    );
+    for (let row = 0; row < modules.size; row += 1) {
+      for (let column = 0; column < modules.size; column += 1) {
+        expect(dark.has(`${column},${row}`)).toBe(
+          Boolean(modules.get(row, column)),
+        );
+      }
+    }
+  }
+});
+
+test.each([
+  ['#000000', '#ffffff'],
+  ['#123456', '#edcba9'],
+  ['#ffffff', '#000000'],
+])('uses QR color %s and inverse background %s', (color, background) => {
+  const source =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1">{{qr}}</svg>';
+  const svg = buildCardSvg(source, { ...item, qrColor: color });
+  const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  expect(parsed.querySelector('svg svg > rect')?.getAttribute('fill')).toBe(
+    background,
+  );
+  expect(parsed.querySelector('svg svg > g')?.getAttribute('fill')).toBe(color);
+});
 
 test('renders XHTML text in the exported card image', async () => {
   const withText = await renderCardFace(

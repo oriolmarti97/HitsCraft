@@ -122,4 +122,15 @@ describe('hitsterCardUrl', () => {
     expect(() => hitsterCardUrl('', '001')).toThrow();
     expect(() => hitsterCardUrl('set', ' ')).toThrow();
   });
+
+  it('uses the selected or custom locale as one encoded path segment', () => {
+    expect(hitsterCardUrl('set', '001', 'fr')).toBe(
+      'https://www.hitstergame.com/fr/set/001',
+    );
+    expect(hitsterCardUrl('set', '001', ' custom/locale ')).toBe(
+      'https://www.hitstergame.com/custom%2Flocale/set/001',
+    );
+    for (const locale of ['', ' ', '.', '..', '\ud800'])
+      expect(() => hitsterCardUrl('set', '001', locale)).toThrow();
+  });
 });
