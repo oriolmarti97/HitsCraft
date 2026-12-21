@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import LicenseContent from './LicenseContent.svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import {
     CatalogFormatError,
@@ -35,6 +36,7 @@
   import { formatNumber, locale, messages } from './locales/en';
 
   type Screen = 'import' | 'selection' | 'review' | 'export';
+  type InformationPage = 'license' | 'help' | 'about' | 'collaborators';
 
   const dateFormatter = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
@@ -87,6 +89,8 @@
     };
   });
   let screen = $state<Screen>('import');
+  let informationPage = $state<InformationPage>('license');
+  let informationDialog = $state<HTMLDialogElement>();
   let screenHeading = $state<HTMLHeadingElement>();
   let error = $state('');
   let reading = $state(false);
@@ -101,6 +105,11 @@
     screen = next;
     await tick();
     screenHeading?.focus();
+  }
+
+  function showInformation(page: InformationPage) {
+    informationPage = page;
+    informationDialog?.showModal();
   }
 
   function updateSelection(cards: readonly Card[], checked: boolean) {
@@ -599,6 +608,56 @@
   {/if}
 </main>
 
+<footer class="container site-footer">
+  <span class="footer-brand">© 2026 HitsCraft</span>
+  <nav aria-label={messages.information.footerNavigation}>
+    <button type="button" onclick={() => showInformation('about')}>
+      {messages.information.about}
+    </button>
+    <button type="button" onclick={() => showInformation('help')}>
+      {messages.information.help}
+    </button>
+    <button type="button" onclick={() => showInformation('collaborators')}>
+      {messages.information.collaborators}
+    </button>
+    <button type="button" onclick={() => showInformation('license')}>
+      {messages.information.license}
+    </button>
+    <a
+      href="https://github.com/oriolmarti97/HitsCraft"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {messages.information.repository}
+    </a>
+  </nav>
+</footer>
+
+<dialog bind:this={informationDialog} aria-labelledby="information-title">
+  <div class="information-header">
+    <h2 id="information-title">{messages.information[informationPage]}</h2>
+    <form method="dialog">
+      <button type="submit">{messages.information.close}</button>
+    </form>
+  </div>
+  {#if informationPage === 'license'}
+    <p>{messages.information.licenseNotice}</p>
+    <p>{messages.information.licenseSummary}</p>
+    <p>
+      <a
+        href="https://www.gnu.org/licenses/licenses.html#AGPL"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {messages.information.licenseFsfLink}
+      </a>
+    </p>
+    <LicenseContent />
+  {:else if informationPage === 'about'}
+    <p>{messages.import.introduction}</p>
+  {/if}
+</dialog>
+
 <style>
   .container {
     width: min(100% - 2rem, 70rem);
@@ -638,6 +697,96 @@
 
   main {
     padding-block: clamp(2rem, 6vw, 4rem);
+  }
+
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-block: 1.25rem 2rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .footer-brand {
+    color: var(--accent);
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+
+  .site-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.25rem;
+  }
+
+  .site-footer a,
+  .site-footer button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .site-footer a:hover,
+  .site-footer button:hover {
+    background: var(--surface);
+    color: var(--accent);
+  }
+
+  dialog {
+    width: min(100% - 2rem, 55rem);
+    max-height: min(90vh, 60rem);
+    padding: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--surface);
+    color: inherit;
+  }
+
+  dialog::backdrop {
+    background: rgb(0 0 0 / 65%);
+  }
+
+  .information-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .information-header h2 {
+    margin: 0;
+  }
+
+  .information-header button {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface-muted);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  dialog p + p {
+    margin-top: 1rem;
+  }
+
+  dialog a {
+    color: var(--accent);
   }
 
   .import-panel {
