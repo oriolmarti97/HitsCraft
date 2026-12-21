@@ -69,7 +69,7 @@ The information and QR faces remain independently editable, each with a live pre
 
 Both built-in information faces use colors derived from the reviewed year and original card number. The year determines the base hue, and the card number adds a small variation so cards from the same year stay visually related. The same values always produce the same colors, regardless of sorting or selection. Blank or nonnumeric values also produce deterministic colors. The palette uses dark tones for contrast with the built-in light text. Editing a year updates its card's colors in previews and PDF exports.
 
-The default information face has a gradient with the artist at the top, a large centered year, the song underneath, and the game name in small type at the bottom left. The QR face uses a separate teal gradient. The editor includes an **Available placeholders** reference with descriptions of every field, including identifiers omitted from the default design.
+The default information face has a gradient with the artist at the top, a large centered year, the song underneath, and the game name in small type at the bottom left. The QR face uses a separate teal gradient. Both built-in QR faces include an editable white rounded square behind the QR; adjust its color in the template if needed. The editor includes an **Available placeholders** reference with descriptions of every field, including identifiers omitted from the default design.
 
 Both built-in information faces wrap artist and song text using XHTML inside SVG `foreignObject` elements. The font, alignment, wrapping and dimensions are editable directly in each template. Text exceeding the available height is clipped; review the preview for long titles.
 
