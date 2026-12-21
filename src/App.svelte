@@ -14,6 +14,7 @@
   import JsonFormat from './JsonFormat.svelte';
   import PdfExport from './PdfExport.svelte';
   import TemplateEditor from './TemplateEditor.svelte';
+  import Help from './Help.svelte';
   import type { CardTemplates } from './printing/svg-templates';
   import {
     defaultTemplatePreset,
@@ -654,7 +655,12 @@
     </p>
     <LicenseContent />
   {:else if informationPage === 'about'}
-    <p>{messages.import.introduction}</p>
+    <p>{messages.information.aboutPurpose}</p>
+    <p>{messages.information.aboutFormat}</p>
+    <p>{messages.information.aboutQr}</p>
+    <p>{messages.information.aboutPrivacy}</p>
+  {:else if informationPage === 'help'}
+    <Help />
   {/if}
 </dialog>
 
