@@ -89,6 +89,13 @@ export function cardPosition(index: number, face: 'information' | 'qr', layout: 
 
 export const defaultQrLocale = 'es';
 
+export class QrUrlError extends Error {
+  constructor(readonly code: 'missingSku' | 'missingCardNumber' | 'invalidQrLocale' | 'invalidIdentifiers') {
+    super(code);
+    this.name = 'QrUrlError';
+  }
+}
+
 export function validQrLocale(value: string): boolean {
   const locale = value.trim();
   if (locale === '' || locale === '.' || locale === '..') return false;
@@ -102,7 +109,13 @@ export function validQrLocale(value: string): boolean {
 }
 
 export function hitsterCardUrl(sku: string, number: string, locale = defaultQrLocale): string {
-  if (!sku.trim() || !number.trim() || !validQrLocale(locale))
-    throw new Error('Missing collection SKU, card number, or QR locale');
-  return `https://www.hitstergame.com/${encodeURIComponent(locale.trim())}/${encodeURIComponent(sku)}/${encodeURIComponent(number)}`;
+  if (!sku.trim()) throw new QrUrlError('missingSku');
+  if (!number.trim()) throw new QrUrlError('missingCardNumber');
+  if (!validQrLocale(locale)) throw new QrUrlError('invalidQrLocale');
+
+  try {
+    return `https://www.hitstergame.com/${encodeURIComponent(locale.trim())}/${encodeURIComponent(sku)}/${encodeURIComponent(number)}`;
+  } catch {
+    throw new QrUrlError('invalidIdentifiers');
+  }
 }

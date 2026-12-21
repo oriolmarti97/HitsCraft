@@ -11,6 +11,7 @@ import {
 import { renderCardFace } from './template';
 import type { CardTemplates } from './svg-templates';
 import { defaultTemplatePreset } from './template-presets';
+import { CardExportError } from './card-export-error';
 
 function drawCutBorder(page: PDFPage, x: number, y: number, printLayout: PrintLayout) {
   page.drawRectangle({
@@ -21,6 +22,28 @@ function drawCutBorder(page: PDFPage, x: number, y: number, printLayout: PrintLa
     borderWidth: 0.3,
     borderColor: rgb(0.65, 0.65, 0.65),
   });
+}
+
+async function embedCardFace(
+  document: PDFDocument,
+  item: PrintableCard,
+  position: number,
+  face: keyof CardTemplates,
+  templates: CardTemplates,
+  cardSize: number,
+  signal?: AbortSignal,
+) {
+  try {
+    signal?.throwIfAborted();
+    const png = await renderCardFace(item, templates[face], cardSize);
+    signal?.throwIfAborted();
+    const image = await document.embedPng(png);
+    signal?.throwIfAborted();
+    return image;
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw new CardExportError(item, position, face, error);
+  }
 }
 
 export async function generateCardPdf(
@@ -56,10 +79,15 @@ export async function generateCardPdf(
       signal?.throwIfAborted();
       const informationPosition = cardPosition(slot, 'information', printLayout, settings.duplexMode);
       const qrPosition = cardPosition(slot, 'qr', printLayout, settings.duplexMode);
-      const informationPng = await renderCardFace(item, templates.information, printLayout.cardSize);
-      signal?.throwIfAborted();
-      const image = await document.embedPng(informationPng);
-      signal?.throwIfAborted();
+      const image = await embedCardFace(
+        document,
+        item,
+        start + slot + 1,
+        'information',
+        templates,
+        printLayout.cardSize,
+        signal,
+      );
       front.drawImage(image, {
         x: pt(informationPosition.x),
         y: pt(printLayout.paperHeight - informationPosition.y - printLayout.cardSize),
@@ -67,10 +95,15 @@ export async function generateCardPdf(
         height: pt(printLayout.cardSize),
       });
       drawCutBorder(front, informationPosition.x, informationPosition.y, printLayout);
-      const qrPng = await renderCardFace(item, templates.qr, printLayout.cardSize);
-      signal?.throwIfAborted();
-      const qrImage = await document.embedPng(qrPng);
-      signal?.throwIfAborted();
+      const qrImage = await embedCardFace(
+        document,
+        item,
+        start + slot + 1,
+        'qr',
+        templates,
+        printLayout.cardSize,
+        signal,
+      );
       back.drawImage(qrImage, {
         x: pt(qrPosition.x),
         y: pt(printLayout.paperHeight - qrPosition.y - printLayout.cardSize),

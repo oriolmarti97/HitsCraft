@@ -13,6 +13,7 @@
   import CollectionEditor from './CollectionEditor.svelte';
   import JsonFormat from './JsonFormat.svelte';
   import PdfExport from './PdfExport.svelte';
+  import Pagination from './Pagination.svelte';
   import TemplateEditor from './TemplateEditor.svelte';
   import Help from './Help.svelte';
   import Collaborators from './Collaborators.svelte';
@@ -22,7 +23,7 @@
     defaultTemplatePreset,
     type TemplatePreset,
   } from './printing/template-presets';
-  import { previewTemplate } from './template-previews';
+  import { cardErrorMessage, previewCards } from './template-previews';
   import {
     createPrintLayout,
     defaultQrColor,
@@ -74,26 +75,21 @@
   );
   let templatePreset = $state.raw<TemplatePreset>(defaultTemplatePreset);
   let templates = $state.raw<CardTemplates>(defaultTemplatePreset.templates);
-  const templatePreviews = $derived.by(() => {
-    const first = exportCards[0];
-    if (!first) return null;
-    const card = {
-      ...first,
-      gameName: gameName.trim(),
-      qrLocale: qrLocale.trim(),
-      qrColor,
-    };
-    return {
-      information: previewTemplate(
-        templates.information,
-        card,
-        printLayout?.cardSize,
-      ),
-      qr: validQrLocale(qrLocale)
-        ? previewTemplate(templates.qr, card, printLayout?.cardSize)
-        : { ok: false as const, error: messages.pdf.invalidQrLocale },
-    };
-  });
+  let previewIndex = $state(0);
+  const exportPreview = $derived(
+    previewCards(
+      templates,
+      exportCards.map((item) => ({
+        ...item,
+        gameName: gameName.trim(),
+        qrLocale: qrLocale.trim(),
+        qrColor,
+      })),
+      printLayout?.cardSize,
+    ),
+  );
+  const selectedPreview = $derived(exportPreview.cards[previewIndex]);
+  const templatePreviews = $derived(selectedPreview?.faces);
   let screen = $state<Screen>('import');
   let informationPage = $state<InformationPage>('license');
   let informationDialog = $state<HTMLDialogElement>();
@@ -165,6 +161,7 @@
 
   function configureExport(cards: readonly PrintableCard[]) {
     exportCards = cards;
+    previewIndex = 0;
     void showScreen('export');
   }
 
@@ -178,6 +175,7 @@
     selectedCards.clear();
     reviewedRows = [];
     exportCards = [];
+    previewIndex = 0;
     gameName = '';
     qrLocale = defaultQrLocale;
     qrColor = defaultQrColor;
@@ -226,6 +224,7 @@
         selectedCards.clear();
         reviewedRows = [];
         exportCards = [];
+        previewIndex = 0;
         gameName = '';
         qrLocale = defaultQrLocale;
         qrColor = defaultQrColor;
@@ -305,13 +304,39 @@
         {qrColor}
         {templates}
         settings={printSettings}
-        templatesValid={templatePreviews?.information.ok === true &&
-          templatePreviews.qr.ok}
+        templatesValid={exportPreview.cards.length > 0 &&
+          exportPreview.issues.length === 0}
       />
-      {#if templatePreviews}
+      {#if exportPreview.issues.length}
+        <div class="error" role="alert">
+          <p>{messages.pdf.validationFailed}</p>
+          <ul>
+            {#each exportPreview.issues as issue (`${issue.position}-${issue.face}`)}
+              <li>
+                {cardErrorMessage(
+                  issue.item,
+                  issue.position,
+                  issue.face,
+                  issue.error,
+                )}
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+      {#if templatePreviews && selectedPreview}
         <section class="preview-panel" aria-labelledby="preview-title">
           <h3 id="preview-title">{messages.pdf.previewTitle}</h3>
           <p>{messages.pdf.previewHelp}</p>
+          <p role="status">
+            {messages.pdf.previewPosition(
+              previewIndex + 1,
+              exportPreview.cards.length,
+              selectedPreview.item.collection.name,
+              selectedPreview.item.collection.sku,
+              selectedPreview.item.card.number,
+            )}
+          </p>
           <div class="preview-grid">
             {#each ['information', 'qr'] as face (face)}
               {@const key = face === 'information' ? 'information' : 'qr'}
@@ -326,11 +351,19 @@
                     height="300"
                   />
                 {:else}
-                  <p class="error" role="alert">{preview.error}</p>
+                  <p class="error">{preview.error}</p>
                 {/if}
               </figure>
             {/each}
           </div>
+          <Pagination
+            page={previewIndex + 1}
+            totalPages={exportPreview.cards.length}
+            label={messages.pdf.previewNavigation}
+            onPageChange={(page) => {
+              previewIndex = page - 1;
+            }}
+          />
         </section>
       {/if}
       {#if !printLayout}<p class="error" role="alert">
