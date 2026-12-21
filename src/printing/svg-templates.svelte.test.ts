@@ -26,19 +26,16 @@ test('encodes the configured locale in the generated QR modules', () => {
       `https://www.hitstergame.com/${locale}/aaaa0008/00001`,
       { errorCorrectionLevel: 'M' },
     ).modules;
-    expect(
-      document
-        .querySelector('g[fill="#000000"]')
-        ?.parentElement?.getAttribute('viewBox'),
-    ).toBe(`0 0 ${modules.size} ${modules.size}`);
-    const dark = new Set(
-      [...document.querySelectorAll('g[fill="#000000"] rect')].map(
-        (rect) => `${rect.getAttribute('x')},${rect.getAttribute('y')}`,
-      ),
+    const path = document.querySelector('path[fill="#000000"]');
+    expect(path?.parentElement?.getAttribute('viewBox')).toBe(
+      `0 0 ${modules.size} ${modules.size}`,
     );
+    const context = window.document.createElement('canvas').getContext('2d');
+    if (!context || !path) throw new Error('QR path or canvas is unavailable');
+    const shape = new Path2D(path.getAttribute('d') ?? '');
     for (let row = 0; row < modules.size; row += 1) {
       for (let column = 0; column < modules.size; column += 1) {
-        expect(dark.has(`${column},${row}`)).toBe(
+        expect(context.isPointInPath(shape, column + 0.5, row + 0.5)).toBe(
           Boolean(modules.get(row, column)),
         );
       }
@@ -58,7 +55,9 @@ test.each([
   expect(parsed.querySelector('svg svg > rect')?.getAttribute('fill')).toBe(
     background,
   );
-  expect(parsed.querySelector('svg svg > g')?.getAttribute('fill')).toBe(color);
+  expect(parsed.querySelector('svg svg > path')?.getAttribute('fill')).toBe(
+    color,
+  );
 });
 
 test('renders XHTML text in the exported card image', async () => {
@@ -148,7 +147,7 @@ test.each(templatePresets)('renders both faces of the $id preset', (preset) => {
     buildCardSvg(preset.templates.qr, item),
     'image/svg+xml',
   );
-  expect(qr.querySelectorAll('rect').length).toBeGreaterThan(100);
+  expect(qr.querySelector('path[fill="#000000"]')).not.toBeNull();
 });
 
 test.each(templatePresets)(
@@ -279,8 +278,8 @@ test('substitutes text as escaped data and supports both default faces', () => {
   expect(
     new DOMParser()
       .parseFromString(qr, 'image/svg+xml')
-      .querySelectorAll('rect').length,
-  ).toBeGreaterThan(100);
+      .querySelector('path[fill="#000000"]'),
+  ).not.toBeNull();
 });
 
 test('keeps the original collection name when the game name is empty', () => {

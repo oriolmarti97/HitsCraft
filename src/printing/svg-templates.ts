@@ -42,16 +42,20 @@ function qrMarkup(item: PrintableCard): string {
     { errorCorrectionLevel: 'M' },
   );
   const size = modules.size;
-  const rectangles: string[] = [];
+  const segments: string[] = [];
   for (let row = 0; row < modules.size; row += 1) {
-    for (let column = 0; column < modules.size; column += 1) {
-      if (modules.get(row, column))
-        rectangles.push(
-          `<rect x="${column}" y="${row}" width="1" height="1" />`,
-        );
+    let column = 0;
+    while (column < size) {
+      if (!modules.get(row, column)) {
+        column += 1;
+        continue;
+      }
+      const start = column;
+      while (column < size && modules.get(row, column)) column += 1;
+      segments.push(`M${start} ${row}h${column - start}v1H${start}z`);
     }
   }
-  return `<svg viewBox="0 0 ${size} ${size}" width="1" height="1"><rect width="${size}" height="${size}" fill="${background}" /><g fill="${color}">${rectangles.join('')}</g></svg>`;
+  return `<svg viewBox="0 0 ${size} ${size}" width="1" height="1"><rect width="${size}" height="${size}" fill="${background}" /><path fill="${color}" d="${segments.join('')}" /></svg>`;
 }
 
 function validateSvg(source: string): SVGSVGElement {
