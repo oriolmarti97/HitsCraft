@@ -45,7 +45,7 @@ Choose **Review selected cards** to open a single table containing the selected 
 
 Open **Field lengths** to compare minimum, maximum, and average lengths for all reviewed cards and the currently included cards. The report updates as fields and inclusion change. It covers the collection name, SKU, card number, song, artist, and year. Lengths count Unicode code points, including spaces, and empty values count as zero.
 
-Use **Back to selection** to adjust the original selection. Returning to review retains edits and inclusion choices for cards that remain selected and includes newly added cards by default. Importing another valid file clears the review data.
+Use **Back to selection** to adjust the original selection. Returning to review retains edits and inclusion choices, including for cards temporarily deselected while reviewing other cards. Cards reviewed for the first time are included by default. Importing another valid file or starting without a file clears the review data. Reloading or closing the page also loses this in-memory state.
 
 Click any review column header to sort the table, and click it again to reverse the order. Sorting uses the current edited values and inclusion choices.
 
