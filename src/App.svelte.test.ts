@@ -3,6 +3,68 @@ import { render } from 'vitest-browser-svelte';
 import App from './App.svelte';
 import { parseCatalog } from './catalog';
 
+test('opens footer information without losing the selected cards', async () => {
+  const screen = await render(App);
+  const example =
+    screen
+      .getByRole('region', { name: 'JSON format' })
+      .element()
+      .querySelector('pre code')?.textContent ?? '';
+  await screen
+    .getByLabelText('Choose JSON file')
+    .upload(new File([example], 'catalog.json', { type: 'application/json' }));
+  const card = screen.getByRole('checkbox', {
+    name: 'Select Example Song, card 00001',
+  });
+  await card.click();
+
+  await screen.getByRole('button', { name: 'License', exact: true }).click();
+  await expect
+    .element(screen.getByRole('dialog', { name: 'License' }))
+    .toBeVisible();
+  await expect
+    .element(
+      screen.getByRole('heading', {
+        name: '13. Remote Network Interaction; Use with the GNU General Public License.',
+      }),
+    )
+    .toBeVisible();
+  await expect
+    .element(screen.getByText('END OF TERMS AND CONDITIONS'))
+    .toBeVisible();
+  await expect
+    .element(
+      screen.getByRole('link', {
+        name: 'GNU AGPL on the Free Software Foundation website',
+      }),
+    )
+    .toHaveAttribute('href', 'https://www.gnu.org/licenses/licenses.html#AGPL');
+  await screen.getByRole('button', { name: 'Close' }).click();
+  await screen
+    .getByRole('button', { name: 'Collaborators', exact: true })
+    .click();
+  await expect
+    .element(screen.getByRole('dialog', { name: 'Collaborators' }))
+    .toBeVisible();
+  await screen.getByRole('button', { name: 'Close' }).click();
+  await expect.element(card).toBeChecked();
+
+  await screen.getByRole('button', { name: 'Help', exact: true }).click();
+  await expect
+    .element(screen.getByRole('dialog', { name: 'Help' }))
+    .toBeVisible();
+  await screen.getByRole('button', { name: 'Close' }).click();
+  await screen.getByRole('button', { name: 'About', exact: true }).click();
+  await expect
+    .element(screen.getByRole('dialog', { name: 'About' }))
+    .toBeVisible();
+  await screen.getByRole('button', { name: 'Close' }).click();
+  await expect.element(card).toBeChecked();
+  await expect
+    .element(screen.getByRole('link', { name: 'GitHub' }))
+    .toHaveAttribute('href', 'https://github.com/oriolmarti97/HitsCraft');
+});
+
 test('shows a valid JSON example in the format guide', async () => {
   const screen = await render(App);
   const guide = screen.getByRole('region', { name: 'JSON format' });

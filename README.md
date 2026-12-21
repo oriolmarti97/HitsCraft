@@ -2,6 +2,8 @@
 
 HitsCraft is a browser-based project for custom music cards. The import screen validates a JSON file, then opens the selection screen with the cards grouped by gameset.
 
+The footer provides access to the license, help, application information, collaborators, and the GitHub repository. The information dialogs preserve the current work.
+
 ## Development
 
 Use Node.js 22.13+ or 24+ and npm. If you use nvm, run `nvm use 22` to select an installed Node.js 22 release.
@@ -103,3 +105,9 @@ npm run test:e2e
 `npm run build` generates the static site in `dist/`. Run `npm run preview` to serve the build locally.
 
 Playwright builds and serves the application with an explicit `/` base so the tests remain independent of the deployment path configured in Vite.
+
+## License
+
+HitsCraft is licensed under the GNU Affero General Public License, version 3 or any later version (AGPL-3.0-or-later). See [LICENSE.txt](LICENSE.txt) for the full text.
+
+The license dialog includes the text from the [HTML version published by GNU](https://www.gnu.org/licenses/agpl-3.0-standalone.html), integrated into the application for offline access.

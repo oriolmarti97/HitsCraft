@@ -3,6 +3,20 @@ export const locale = 'en';
 const numberFormatter = new Intl.NumberFormat(locale);
 
 export const messages = {
+  information: {
+    license: 'License',
+    help: 'Help',
+    about: 'About',
+    collaborators: 'Collaborators',
+    repository: 'GitHub',
+    close: 'Close',
+    licenseNotice:
+      'HitsCraft is licensed under the GNU Affero General Public License, version 3 or any later version.',
+    licenseSummary:
+      'This free software license allows you to use, modify, and share the software. It requires source code to remain available under the same license when distributing modified versions or making them available to users over a network.',
+    licenseFsfLink: 'GNU AGPL on the Free Software Foundation website',
+    footerNavigation: 'Footer',
+  },
   import: {
     title: 'Import card collections',
     introduction:
