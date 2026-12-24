@@ -141,7 +141,7 @@
     min-height: 2.75rem;
     padding: 0.625rem 0.75rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface);
     color: inherit;
     font: inherit;
@@ -151,7 +151,7 @@
     margin-block: 1rem;
     padding: 1rem;
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface);
   }
   summary {
@@ -170,6 +170,7 @@
     padding: 0.75rem;
     border-radius: 0.375rem;
     background: var(--surface-muted);
+    border-left: 2px solid var(--accent);
     font-size: 0.875rem;
   }
   .advanced-guide li {
@@ -213,7 +214,7 @@
     min-width: 0;
     padding: 1rem;
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface);
   }
   label {
@@ -225,7 +226,7 @@
     resize: vertical;
     padding: 0.75rem;
     border: 1px solid var(--border);
-    border-radius: 0.375rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface-muted);
     color: inherit;
     font:
@@ -243,6 +244,14 @@
     font: inherit;
     cursor: pointer;
   }
+  button:hover {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+  select:hover,
+  textarea:hover {
+    border-color: var(--muted);
+  }
   img {
     width: min(100%, 20rem);
     height: auto;
@@ -251,7 +260,7 @@
     justify-self: center;
   }
   .error {
-    color: #ffb8c6;
+    color: var(--danger, #f2a59a);
   }
   @media (min-width: 55rem) {
     .faces {

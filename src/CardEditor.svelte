@@ -45,12 +45,14 @@
 
 <style>
   details {
-    padding: 0 1.5rem 1rem;
+    padding: 0.75rem 1.25rem 1rem;
+    border-top: 1px solid var(--border);
   }
   summary {
     cursor: pointer;
     color: var(--accent);
     font-weight: 650;
+    letter-spacing: 0.01em;
   }
   form {
     display: grid;
@@ -67,9 +69,10 @@
   input {
     width: 100%;
     max-width: 32rem;
-    padding: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.625rem 0.75rem;
     border: 1px solid var(--border);
-    border-radius: 0.375rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface-muted);
     color: inherit;
     font: inherit;
@@ -78,10 +81,17 @@
     justify-self: start;
     padding: 0.625rem 1rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface-muted);
     color: var(--accent);
     font: inherit;
     cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+  input:hover {
+    border-color: var(--muted);
   }
 </style>
