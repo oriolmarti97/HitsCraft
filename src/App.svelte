@@ -367,7 +367,7 @@
           />
         </section>
       {/if}
-      {#if !printLayout}<p class="error" role="alert">
+      {#if !printLayout}<p id="layout-error" class="error" role="alert">
           {messages.pdf.invalidLayout}
         </p>{/if}
       <details class="settings-panel">
@@ -387,13 +387,20 @@
             type="text"
             list="qr-locales"
             bind:value={qrLocale}
-            aria-describedby="qr-locale-help"
+            aria-describedby={!validQrLocale(qrLocale)
+              ? 'qr-locale-help qr-locale-error'
+              : 'qr-locale-help'}
             aria-invalid={!validQrLocale(qrLocale)}
           />
           <datalist id="qr-locales">
             {#each qrLocales as value (value)}<option {value}></option>{/each}
           </datalist>
           <p id="qr-locale-help">{messages.pdf.qrLocaleHelp}</p>
+          {#if !validQrLocale(qrLocale)}
+            <p id="qr-locale-error" class="error">
+              {messages.pdf.invalidQrLocale}
+            </p>
+          {/if}
           <label for="qr-color">{messages.pdf.qrColor}</label>
           <input
             id="qr-color"
@@ -411,7 +418,9 @@
             step="any"
             bind:value={cardSize}
             aria-invalid={!printLayout}
-            aria-describedby="card-size-help"
+            aria-describedby={!printLayout
+              ? 'card-size-help layout-error'
+              : 'card-size-help'}
           />
           <p id="card-size-help">{messages.pdf.cardSizeHelp}</p>
           <label for="card-gap">{messages.pdf.cardGap}</label>
@@ -421,7 +430,9 @@
             min="0"
             step="any"
             bind:value={cardGap}
-            aria-describedby="card-gap-help"
+            aria-describedby={!printLayout
+              ? 'card-gap-help layout-error'
+              : 'card-gap-help'}
             aria-invalid={cardGap === undefined ||
               !Number.isFinite(cardGap) ||
               cardGap < 0}

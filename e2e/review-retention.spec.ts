@@ -46,6 +46,8 @@ test('retains deselected card edits and inclusion without mixing collections', a
     'Year',
     'Spotify ID',
   ]);
+  await expect(rowA.getByRole('textbox', { name: 'Song, card 001' })).toHaveAccessibleDescription('Collection A set-A');
+  await expect(rowB.getByRole('checkbox')).toHaveAccessibleDescription('Collection B set-B');
   await rowA.getByRole('textbox', { name: 'Song, card 001' }).fill('Edited song A');
   await rowA.getByRole('textbox', { name: 'Artist, card 001' }).fill('Edited artist A');
   await rowA.getByRole('textbox', { name: 'Year, card 001' }).fill('1999');
@@ -68,6 +70,9 @@ test('retains deselected card edits and inclusion without mixing collections', a
   await expect(rowA.getByRole('textbox', { name: 'Year, card 001' })).toHaveValue('1999');
   await expect(rowA.getByRole('checkbox')).not.toBeChecked();
   await table.getByRole('button', { name: 'Song', exact: true }).click();
+  await table.getByRole('button', { name: 'Song', exact: true }).click();
+  await expect(rowA.getByRole('textbox', { name: 'Song, card 001' })).toHaveAccessibleDescription('Collection A set-A');
+  await expect(rowB.getByRole('checkbox')).toHaveAccessibleDescription('Collection B set-B');
   await expect(rowA.getByRole('textbox', { name: 'Song, card 001' })).toHaveValue('Edited song A');
   await expect(rowA.getByRole('checkbox')).not.toBeChecked();
   await expect(rowB.getByRole('textbox', { name: 'Song, card 001' })).toHaveValue('Edited song B');
