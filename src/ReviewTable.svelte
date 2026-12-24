@@ -209,7 +209,7 @@
       </tr>
     </thead>
     <tbody>
-      {#each displayedRows as row (row.source)}
+      {#each displayedRows as row, index (row.source)}
         {@const trackUrl = spotifyTrackUrl(row.card.spotifyId)}
         {@const isDuplicate =
           showDuplicates &&
@@ -221,11 +221,12 @@
               type="checkbox"
               checked={row.included}
               aria-label={messages.review.includeLabel(row.card.number)}
+              aria-describedby={`review-collection-${index}`}
               onchange={(event) =>
                 onInclude(row.source, event.currentTarget.checked)}
             />
           </td>
-          <td class="collection">
+          <td class="collection" id={`review-collection-${index}`}>
             {row.gameset.name}<br /><code>{row.gameset.sku}</code>
           </td>
           <th scope="row">
@@ -243,6 +244,7 @@
                   field.label,
                   row.card.number,
                 )}
+                aria-describedby={`review-collection-${index}`}
                 value={row.card[field.key]}
                 oninput={(event) =>
                   onEdit(row.source, field.key, event.currentTarget.value)}

@@ -140,6 +140,9 @@ test('exports edited included cards offline in paired A4 sheets', async ({
   await localeInput.fill('custom-locale');
   await expect(qrPreviewImage).toBeVisible();
   await localeInput.fill('');
+  await expect(localeInput).toHaveAccessibleDescription(
+    /Enter a valid QR URL locale/,
+  );
   await expect(
     page.getByText('Enter a valid QR URL locale.', { exact: false }).first(),
   ).toBeVisible();
@@ -202,6 +205,12 @@ test('exports edited included cards offline in paired A4 sheets', async ({
     exact: true,
   });
   await expect(cardGap).toHaveValue('0');
+  await cardSize.fill('0');
+  await expect(cardSize).toHaveAccessibleDescription(
+    /Enter a finite card size/,
+  );
+  await expect(cardGap).toHaveAccessibleDescription(/Enter a finite card size/);
+  await cardSize.fill('60');
   await cardGap.fill('5');
   await cardSize.fill('70');
   await duplexMode.selectOption('short-edge');
