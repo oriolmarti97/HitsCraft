@@ -31,16 +31,14 @@
 <style>
   .people {
     display: grid;
-    gap: 1rem;
+    gap: 0;
     padding: 0;
     margin: 0;
     list-style: none;
   }
   .person {
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--surface-muted);
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
   }
   h3 {
     margin: 0 0 0.75rem;
@@ -53,6 +51,9 @@
   .contributions {
     padding-left: 1.25rem;
     margin: 0;
+  }
+  .contributions li::marker {
+    color: var(--accent);
   }
   .contributions li + li {
     margin-top: 0.5rem;

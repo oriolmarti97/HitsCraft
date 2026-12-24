@@ -176,7 +176,7 @@
     min-width: 0;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius, 0.375rem);
   }
 
   header {
@@ -185,14 +185,16 @@
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 0.75rem 1rem;
-    padding: 1.125rem clamp(1rem, 3vw, 1.5rem);
+    padding: 1rem clamp(1rem, 3vw, 1.5rem);
+    border-bottom: 1px solid var(--border);
     overflow-wrap: anywhere;
   }
 
   h3 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     line-height: 1.3;
+    letter-spacing: -0.02em;
   }
 
   dl {
@@ -224,7 +226,7 @@
   .count {
     padding: 0.125rem 0.625rem;
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius);
     color: var(--accent);
     white-space: nowrap;
     font-size: 0.875rem;
@@ -232,7 +234,7 @@
 
   .table-scroll {
     overflow-x: auto;
-    border-radius: 0 0 1rem 1rem;
+    border-radius: 0;
   }
 
   table {
@@ -247,6 +249,7 @@
     color: var(--muted);
     background: var(--surface-muted);
     font-size: 0.875rem;
+    letter-spacing: 0.025em;
   }
 
   thead,
@@ -299,9 +302,13 @@
 
   th,
   td {
-    padding: 0.75rem 1rem;
+    padding: 0.625rem 0.875rem;
     border-top: 1px solid var(--border);
     vertical-align: top;
+  }
+
+  tbody tr:hover {
+    background: var(--surface-muted);
   }
 
   tr > :first-child {
@@ -316,10 +323,12 @@
   tbody th {
     color: var(--accent);
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 
   .song {
     font-weight: 650;
+    color: var(--accent);
   }
 
   .empty {

@@ -97,7 +97,7 @@
   input {
     min-height: 2.75rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface);
     color: inherit;
     font: inherit;
@@ -113,6 +113,12 @@
   button:disabled {
     opacity: 0.6;
     cursor: default;
+  }
+  input:hover {
+    border-color: var(--muted);
+  }
+  button:active:not(:disabled) {
+    background: var(--surface-muted);
   }
   button span {
     color: inherit;

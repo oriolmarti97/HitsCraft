@@ -718,8 +718,10 @@
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    min-height: 3.75rem;
-    font-weight: 750;
+    min-height: 4.5rem;
+    font-family: Georgia, serif;
+    font-size: 1.35rem;
+    font-weight: 700;
     letter-spacing: -0.02em;
   }
 
@@ -731,18 +733,20 @@
     width: 1.75rem;
     aspect-ratio: 1;
     border-radius: 50%;
+    border: 1px solid var(--accent);
     background: radial-gradient(
       circle,
-      var(--accent) 0 7%,
-      var(--accent-text) 8% 19%,
-      var(--accent) 20% 39%,
-      #a689db 40% 45%,
-      var(--accent) 46% 100%
+      var(--accent) 0 9%,
+      var(--surface-muted) 10% 24%,
+      var(--accent) 25% 28%,
+      var(--surface-muted) 29% 56%,
+      var(--accent) 57% 60%,
+      var(--surface-muted) 61%
     );
   }
 
   main {
-    padding-block: clamp(2rem, 6vw, 4rem);
+    padding-block: clamp(2rem, 5vw, 3.5rem);
   }
 
   .site-footer {
@@ -776,7 +780,7 @@
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
     border: 0;
-    border-radius: 0.5rem;
+    border-radius: var(--radius);
     background: transparent;
     color: var(--muted);
     font: inherit;
@@ -796,7 +800,7 @@
     max-height: min(90vh, 60rem);
     padding: 1.5rem;
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius);
     background: var(--surface);
     color: inherit;
   }
@@ -820,7 +824,7 @@
   .information-header button {
     padding: 0.5rem 1rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius);
     background: var(--surface-muted);
     color: inherit;
     font: inherit;
@@ -843,12 +847,17 @@
     padding: clamp(1rem, 3vw, 1.5rem);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius);
+    border-top: 3px solid var(--accent);
   }
 
   .introduction {
     margin-bottom: 1.5rem;
-    max-width: 65ch;
+    max-width: 55ch;
+    color: var(--muted);
+    font-family: Georgia, serif;
+    font-size: clamp(1.2rem, 2vw, 1.55rem);
+    line-height: 1.45;
   }
   .step-help {
     color: var(--muted);
@@ -860,7 +869,7 @@
   .settings-panel {
     padding: 1rem;
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius);
     background: var(--surface);
   }
   .preview-panel h3 {
@@ -872,7 +881,7 @@
     margin-block: 0.5rem;
   }
   .preview-panel .error {
-    color: #ffb8c6;
+    color: var(--danger);
   }
   .preview-grid {
     display: grid;
@@ -914,7 +923,11 @@
   }
 
   h2 {
-    font-size: 1.25rem;
+    font-family: Georgia, serif;
+    font-size: clamp(1.5rem, 2.5vw, 2rem);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
   }
 
   .import-status,
@@ -939,7 +952,7 @@
     min-height: 2.75rem;
     padding: 0.625rem 1rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius);
     background: var(--surface);
     color: var(--accent);
     font: inherit;
@@ -967,7 +980,7 @@
     align-items: center;
     min-height: 2.75rem;
     padding: 0.625rem 1rem;
-    border-radius: 0.5rem;
+    border-radius: var(--radius);
     background: var(--accent);
     color: var(--accent-text);
     cursor: pointer;
@@ -975,7 +988,7 @@
   }
 
   .upload-control:hover {
-    background: #e8dcff;
+    background: var(--accent-hover);
   }
 
   .upload-control:focus-within {
@@ -1006,7 +1019,7 @@
   }
 
   .error {
-    color: #ffb8c6;
+    color: var(--danger);
   }
 
   .empty {
@@ -1021,10 +1034,7 @@
   .export-settings {
     display: grid;
     gap: 0.5rem;
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 1rem;
-    background: var(--surface);
+    padding: 0;
   }
 
   .export-settings input,
@@ -1034,7 +1044,7 @@
     min-width: 0;
     padding: 0.5rem;
     border: 1px solid var(--border);
-    border-radius: 0.375rem;
+    border-radius: var(--radius);
     background: var(--surface-muted);
     color: inherit;
     font: inherit;
@@ -1061,12 +1071,15 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.625rem 2rem;
-    padding: 0.25rem 0;
+    padding: 1rem 0;
+    border-block: 1px solid var(--border);
   }
 
   .summary dt {
     color: var(--muted);
-    font-size: 0.875rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
   .summary dd {

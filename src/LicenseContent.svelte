@@ -828,6 +828,7 @@
 <style>
   p {
     margin: 1rem 0;
+    line-height: 1.7;
   }
   a {
     color: var(--accent);
@@ -835,5 +836,8 @@
   pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    padding-left: 1rem;
+    border-left: 2px solid var(--border);
+    color: var(--muted);
   }
 </style>

@@ -44,7 +44,8 @@
     padding: clamp(1rem, 3vw, 1.5rem);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius, 0.25rem);
+    border-top: 2px solid var(--accent);
   }
 
   h2 {
@@ -60,10 +61,9 @@
     margin: 0;
     padding: clamp(0.625rem, 2.5vw, 1rem);
     border: 1px solid var(--border);
-    border-radius: 0.625rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface-muted);
     font-size: 0.875rem;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    overflow-x: auto;
   }
 </style>

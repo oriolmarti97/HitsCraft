@@ -268,18 +268,20 @@
   summary {
     font-weight: 650;
     cursor: pointer;
+    color: var(--accent);
   }
   .review-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
+    align-items: center;
   }
   .detect-button {
     justify-self: start;
     min-height: 2.75rem;
     padding: 0.625rem 1rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius, 0.375rem);
     background: var(--surface);
     color: var(--accent);
     font: inherit;
@@ -289,6 +291,7 @@
 
   .detect-button:hover {
     border-color: var(--accent);
+    background: var(--surface-muted);
   }
 
   .detect-button:disabled {
@@ -299,7 +302,7 @@
   .duplicate-report {
     padding: 1rem;
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius, 0.375rem);
     background: var(--surface);
     overflow-wrap: anywhere;
   }
@@ -307,6 +310,7 @@
   h3 {
     margin: 0 0 0.5rem;
     font-size: 1.125rem;
+    letter-spacing: -0.015em;
   }
 
   .duplicate-group {
@@ -323,7 +327,7 @@
     overflow-x: auto;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius, 0.375rem);
   }
 
   table {
@@ -336,6 +340,7 @@
     background: var(--surface-muted);
     color: var(--muted);
     font-size: 0.875rem;
+    letter-spacing: 0.02em;
   }
 
   .sort-button {
@@ -382,17 +387,18 @@
 
   th,
   td {
-    padding: 0.75rem 1rem;
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--border);
     white-space: nowrap;
     vertical-align: middle;
   }
 
-  tbody tr {
-    border-top: 1px solid var(--border);
+  tbody tr:hover {
+    background: var(--surface-muted);
   }
 
   tr.duplicate {
-    background: #332b46;
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
   }
 
   tr.duplicate td:first-child {
@@ -404,7 +410,7 @@
     margin-top: 0.25rem;
     color: var(--accent);
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 650;
   }
 
   .collection {
@@ -423,7 +429,7 @@
     min-width: 12rem;
     padding: 0.5rem;
     border: 1px solid var(--border);
-    border-radius: 0.375rem;
+    border-radius: var(--radius, 0.375rem);
     background: var(--surface-muted);
     color: inherit;
     font: inherit;
@@ -437,5 +443,9 @@
   a,
   tbody th {
     color: var(--accent);
+  }
+
+  input[type='text']:hover {
+    border-color: var(--accent);
   }
 </style>

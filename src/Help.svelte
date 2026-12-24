@@ -67,7 +67,9 @@
 
 <style>
   section + section {
-    margin-top: 2rem;
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
   }
   h3 {
     margin: 0 0 0.75rem;
@@ -77,12 +79,21 @@
   }
   code {
     overflow-wrap: anywhere;
+    color: var(--accent);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.9em;
   }
   ol {
     padding-left: 1.5rem;
   }
   li + li {
     margin-top: 0.5rem;
+  }
+  li {
+    padding-left: 0.25rem;
+  }
+  ol {
+    line-height: 1.65;
   }
   a {
     color: var(--accent);

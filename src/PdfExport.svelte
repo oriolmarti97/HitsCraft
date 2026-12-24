@@ -171,7 +171,7 @@
   .pdf-export {
     padding: 1rem;
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface);
   }
 
@@ -189,7 +189,7 @@
     margin-top: 0.75rem;
     padding: 0.625rem 1rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--accent);
     color: var(--accent-text);
     font: inherit;
@@ -201,10 +201,13 @@
     opacity: 0.6;
     cursor: default;
   }
+  button:hover:not(:disabled) {
+    background: var(--accent-hover, var(--accent));
+  }
   a {
     color: var(--accent);
   }
   .error {
-    color: #ffb8c6;
+    color: var(--danger, #f2a59a);
   }
 </style>

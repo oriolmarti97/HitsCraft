@@ -39,9 +39,9 @@
 
 <style>
   details {
-    padding: 1rem;
+    padding: 1rem 1.125rem;
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface);
   }
   summary {
@@ -66,7 +66,7 @@
     max-width: 32rem;
     padding: 0.5rem;
     border: 1px solid var(--border);
-    border-radius: 0.375rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface-muted);
     color: inherit;
     font: inherit;
@@ -75,10 +75,17 @@
     justify-self: start;
     padding: 0.625rem 1rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius, 0.25rem);
     background: var(--surface-muted);
     color: var(--accent);
     font: inherit;
     cursor: pointer;
+  }
+  input:hover {
+    border-color: var(--muted);
+  }
+  button:hover {
+    border-color: var(--accent);
+    background: var(--surface);
   }
 </style>
