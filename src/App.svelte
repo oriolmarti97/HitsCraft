@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import brandIcon from './assets/hitscraft-icon.svg';
   import LicenseContent from './LicenseContent.svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import {
@@ -276,7 +277,7 @@
 
 <header class="site-header">
   <div class="container brand">
-    <span class="brand-mark" aria-hidden="true"></span>
+    <img class="brand-mark" src={brandIcon} alt="" width="36" height="38" />
     <h1>HitsCraft</h1>
   </div>
 </header>
@@ -730,19 +731,9 @@
   }
 
   .brand-mark {
-    width: 1.75rem;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    border: 1px solid var(--accent);
-    background: radial-gradient(
-      circle,
-      var(--accent) 0 9%,
-      var(--surface-muted) 10% 24%,
-      var(--accent) 25% 28%,
-      var(--surface-muted) 29% 56%,
-      var(--accent) 57% 60%,
-      var(--surface-muted) 61%
-    );
+    display: block;
+    width: 2.25rem;
+    height: auto;
   }
 
   main {
