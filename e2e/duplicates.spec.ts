@@ -43,6 +43,24 @@ test('reports duplicates only among included review rows and keeps user choices'
                   },
                 },
                 {
+                  CardNumber: '005',
+                  Spotify: 'otherID',
+                  HitsCraftData: {
+                    song: 'Third title',
+                    author: 'Artist D',
+                    year: '2003',
+                  },
+                },
+                {
+                  CardNumber: '006',
+                  Spotify: 'otherID',
+                  HitsCraftData: {
+                    song: 'Fourth title',
+                    author: 'Artist E',
+                    year: '2004',
+                  },
+                },
+                {
                   CardNumber: '004',
                   Spotify: 'sameID',
                   HitsCraftData: {
@@ -63,6 +81,8 @@ test('reports duplicates only among included review rows and keeps user choices'
     'Select First title, card 001',
     'Select Second title, card 002',
     'Select First title, card 003',
+    'Select Third title, card 005',
+    'Select Fourth title, card 006',
   ]) {
     await page.getByRole('checkbox', { name, exact: true }).check();
   }
@@ -71,29 +91,28 @@ test('reports duplicates only among included review rows and keeps user choices'
   const report = page.getByRole('region', { name: 'Duplicate report' });
   await expect(report).toHaveCount(0);
   await page.getByRole('button', { name: 'Detect duplicates' }).click();
-  await expect(report.getByRole('status')).toHaveText('1 duplicate Spotify ID found among included cards.');
-  await expect(report.getByRole('listitem')).toHaveText([
-    'Row 1 · First title · Collection A (set01) · Card 001',
-    'Row 2 · Second title · Collection A (set01) · Card 002',
-  ]);
-  await expect(review.getByRole('checkbox', { checked: true })).toHaveCount(3);
+  await expect(report.getByRole('status')).toHaveText('2 duplicate Spotify IDs found among included cards.');
+  const pages = report.getByRole('navigation', { name: 'Duplicate pages' });
+  await expect(report.getByText('sameID', { exact: true })).toBeVisible();
+  await expect(report.getByText('otherID', { exact: true })).toHaveCount(0);
+  await pages.getByRole('button', { name: 'Next page' }).click();
+  await expect(report.getByText('otherID', { exact: true })).toBeVisible();
+  await pages.getByRole('button', { name: 'Previous page' }).click();
 
-  await review.getByRole('textbox', { name: 'Song, card 002', exact: true }).fill('Edited title');
-  await expect(report.getByRole('listitem').nth(1)).toContainText('Edited title');
+  await review.getByRole('textbox', { name: 'Song, card 002' }).fill('Edited title');
+  const reportSecond = report.getByRole('checkbox', { name: /Edited title/ });
   const second = review.getByRole('checkbox', {
     name: 'Include card 002',
     exact: true,
   });
-  await second.uncheck();
-  await expect(report.getByRole('status')).toHaveText('No duplicate Spotify IDs found among included cards.');
-  await page.getByRole('button', { name: 'Detect duplicates' }).click();
+  await reportSecond.uncheck();
   await expect(second).not.toBeChecked();
-  await expect(report.getByRole('listitem')).toHaveCount(0);
-
+  await expect(reportSecond).not.toBeChecked();
+  await expect(report.getByRole('status')).toHaveText('1 duplicate Spotify ID found among included cards.');
   await second.check();
-  await expect(report.getByRole('listitem')).toHaveCount(2);
-  for (const checkbox of await review.getByRole('checkbox').all()) {
-    await checkbox.uncheck();
-  }
-  await expect(report.getByRole('status')).toHaveText('No duplicate Spotify IDs found among included cards.');
+  await expect(reportSecond).toBeChecked();
+  await reportSecond.uncheck();
+  await page.getByRole('button', { name: 'Detect duplicates' }).click();
+  await expect(report.getByText('otherID', { exact: true })).toBeVisible();
+  await expect(report.getByText('sameID', { exact: true })).toHaveCount(0);
 });

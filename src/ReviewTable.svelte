@@ -17,6 +17,7 @@
   import { findDuplicateSpotifyIds } from './duplicates';
   import type { PrintableCard } from './printing/layout';
   import { fieldLengths } from './review-statistics';
+  import Pagination from './Pagination.svelte';
 
   let {
     rows,
@@ -31,6 +32,10 @@
   } = $props();
 
   let showDuplicates = $state(false);
+  let duplicatePage = $state(1);
+  let reviewedGroups = $state.raw<
+    readonly { spotifyId: string; sources: readonly Card[] }[]
+  >([]);
   const statistics = $derived(fieldLengths(rows));
   const duplicates = $derived(findDuplicateSpotifyIds(rows));
   const duplicateIds = $derived(
@@ -107,6 +112,11 @@
     type="button"
     class="detect-button"
     onclick={() => {
+      reviewedGroups = duplicates.map((group) => ({
+        spotifyId: group.spotifyId,
+        sources: group.rows.map((row) => row.source),
+      }));
+      duplicatePage = 1;
       showDuplicates = true;
     }}
   >
@@ -160,24 +170,35 @@
         ? messages.duplicates.found(duplicates.length)
         : messages.duplicates.none}
     </p>
-    {#each duplicates as group (group.spotifyId)}
+    {#if reviewedGroups.length > 0}
+      {@const group = reviewedGroups[duplicatePage - 1]}
+      <Pagination
+        page={duplicatePage}
+        totalPages={reviewedGroups.length}
+        label={messages.duplicates.pagination}
+        onPageChange={(page) => (duplicatePage = page)}
+      />
       <div class="duplicate-group">
         <p><code>{group.spotifyId}</code></p>
-        <ul>
-          {#each group.rows as row (row.source)}
-            <li>
-              {messages.duplicates.row(
-                displayedRows.indexOf(row) + 1,
-                row.card.song,
-                row.gameset.name,
-                row.gameset.sku,
-                row.card.number,
-              )}
-            </li>
-          {/each}
-        </ul>
+        {#each rows.filter( (row) => group.sources.includes(row.source) ) as row (row.source)}
+          <label class="duplicate-row">
+            <input
+              type="checkbox"
+              checked={row.included}
+              onchange={(event) =>
+                onInclude(row.source, event.currentTarget.checked)}
+            />
+            {messages.duplicates.row(
+              displayedRows.indexOf(row) + 1,
+              row.card.song,
+              row.gameset.name,
+              row.gameset.sku,
+              row.card.number,
+            )}
+          </label>
+        {/each}
       </div>
-    {/each}
+    {/if}
   </section>
 {/if}
 
@@ -319,9 +340,11 @@
     margin-top: 1rem;
   }
 
-  ul {
-    margin-block: 0.5rem 0;
-    padding-inline-start: 1.5rem;
+  .duplicate-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block: 0.5rem;
   }
 
   .table-scroll {
