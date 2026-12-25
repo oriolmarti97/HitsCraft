@@ -49,7 +49,7 @@ Use **Back to selection** to adjust the original selection. Returning to review 
 
 Click any review column header to sort the table, and click it again to reverse the order. Sorting uses the current edited values and inclusion choices.
 
-Choose **Detect duplicates** to list repeated Spotify IDs among included review rows. Matching is exact and case-sensitive, and empty IDs are skipped. The report identifies each matching row by its position, song, collection, SKU, and card number. Matching rows are also highlighted in the table and labeled **Duplicate**. Once opened, the report and highlights update as you edit or include rows. You decide which rows to keep using the inclusion checkboxes.
+Choose **Detect duplicates** to review repeated Spotify IDs and song titles among included rows, one group per page. Each group identifies its matching criterion. Spotify IDs must match exactly, including case. Song titles match ignoring case and surrounding whitespace. Empty IDs or titles are skipped. A title group is omitted when all its cards share the same nonempty Spotify ID, since that match is already reported by ID. A song group is a complete match when every title, artist, and year matches ignoring case and surrounding whitespace; missing artist or year makes it partial. Otherwise it is a partial match. The report shows each row and its artist and year for song matches. Use its checkboxes to change inclusion in the main table. Groups remain available until detection is run again; the count and table highlights reflect the currently included rows.
 
 ## Printable cards
 
