@@ -14,7 +14,7 @@
 <script lang="ts">
   import { locale, messages } from './locales/en';
   import { spotifyTrackUrl } from './spotify';
-  import { findDuplicateSpotifyIds } from './duplicates';
+  import { classifySongMatch, findDuplicates } from './duplicates';
   import type { PrintableCard } from './printing/layout';
   import { fieldLengths } from './review-statistics';
   import Pagination from './Pagination.svelte';
@@ -34,12 +34,16 @@
   let showDuplicates = $state(false);
   let duplicatePage = $state(1);
   let reviewedGroups = $state.raw<
-    readonly { spotifyId: string; sources: readonly Card[] }[]
+    readonly {
+      criterion: 'spotify' | 'song';
+      label: string;
+      sources: readonly Card[];
+    }[]
   >([]);
   const statistics = $derived(fieldLengths(rows));
-  const duplicates = $derived(findDuplicateSpotifyIds(rows));
-  const duplicateIds = $derived(
-    new Set(duplicates.map((group) => group.spotifyId)),
+  const duplicates = $derived(findDuplicates(rows));
+  const duplicateSources = $derived(
+    new Set(duplicates.flatMap((group) => group.rows.map((row) => row.source))),
   );
 
   const fields = [
@@ -113,7 +117,8 @@
     class="detect-button"
     onclick={() => {
       reviewedGroups = duplicates.map((group) => ({
-        spotifyId: group.spotifyId,
+        criterion: group.criterion,
+        label: group.label,
         sources: group.rows.map((row) => row.source),
       }));
       duplicatePage = 1;
@@ -179,7 +184,22 @@
         onPageChange={(page) => (duplicatePage = page)}
       />
       <div class="duplicate-group">
-        <p><code>{group.spotifyId}</code></p>
+        <p>
+          {group.criterion === 'spotify'
+            ? messages.duplicates.bySpotify
+            : messages.duplicates.bySong}: <code>{group.label}</code>
+        </p>
+        {#if group.criterion === 'song'}
+          {@const groupRows = rows.filter((row) =>
+            group.sources.includes(row.source),
+          )}
+          {@const match = classifySongMatch(groupRows)}
+          <p>
+            {match === 'complete'
+              ? messages.duplicates.complete
+              : messages.duplicates.partial}
+          </p>
+        {/if}
         {#each rows.filter( (row) => group.sources.includes(row.source) ) as row (row.source)}
           <label class="duplicate-row">
             <input
@@ -195,6 +215,10 @@
               row.gameset.sku,
               row.card.number,
             )}
+            {#if group.criterion === 'song'}
+              · {row.card.author || messages.duplicates.missing} · {row.card
+                .year || messages.duplicates.missing}
+            {/if}
           </label>
         {/each}
       </div>
@@ -233,9 +257,7 @@
       {#each displayedRows as row, index (row.source)}
         {@const trackUrl = spotifyTrackUrl(row.card.spotifyId)}
         {@const isDuplicate =
-          showDuplicates &&
-          row.included &&
-          duplicateIds.has(row.card.spotifyId)}
+          showDuplicates && row.included && duplicateSources.has(row.source)}
         <tr class:duplicate={isDuplicate}>
           <td>
             <input

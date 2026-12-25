@@ -94,9 +94,10 @@ test('reports duplicates only among included review rows and keeps user choices'
   await expect(report).toHaveCount(0);
   await page.getByRole('button', { name: 'Detect duplicates' }).click();
   await expect(report.getByRole('status')).toHaveText(
-    '2 duplicate Spotify IDs found among included cards.',
+    '3 duplicate groups found among included cards.',
   );
   const pages = report.getByRole('navigation', { name: 'Duplicate pages' });
+  await expect(report.getByText('Match by Spotify ID:')).toBeVisible();
   await expect(report.getByText('sameID', { exact: true })).toBeVisible();
   await expect(report.getByText('otherID', { exact: true })).toHaveCount(0);
   await pages.getByRole('button', { name: 'Next page' }).click();
@@ -115,7 +116,7 @@ test('reports duplicates only among included review rows and keeps user choices'
   await expect(second).not.toBeChecked();
   await expect(reportSecond).not.toBeChecked();
   await expect(report.getByRole('status')).toHaveText(
-    '1 duplicate Spotify ID found among included cards.',
+    '2 duplicate groups found among included cards.',
   );
   await second.check();
   await expect(reportSecond).toBeChecked();
@@ -123,4 +124,87 @@ test('reports duplicates only among included review rows and keeps user choices'
   await page.getByRole('button', { name: 'Detect duplicates' }).click();
   await expect(report.getByText('otherID', { exact: true })).toBeVisible();
   await expect(report.getByText('sameID', { exact: true })).toHaveCount(0);
+});
+
+test('reviews song title matches and synchronizes inclusion', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByLabel('Choose JSON file').setInputFiles({
+    name: 'songs.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        updated_on: 0,
+        gamesets: [
+          {
+            sku: 'set',
+            gameset_data: {
+              gameset_name: 'Songs',
+              gameset_language: 'English',
+              cards: [
+                {
+                  CardNumber: '001',
+                  Spotify: 'a',
+                  HitsCraftData: {
+                    song: 'Song',
+                    author: 'Artist',
+                    year: '2000',
+                  },
+                },
+                {
+                  CardNumber: '002',
+                  Spotify: 'b',
+                  HitsCraftData: {
+                    song: ' song ',
+                    author: 'artist',
+                    year: '2000',
+                  },
+                },
+                {
+                  CardNumber: '003',
+                  Spotify: 'c',
+                  HitsCraftData: {
+                    song: 'Other',
+                    author: 'Artist',
+                    year: '2000',
+                  },
+                },
+                {
+                  CardNumber: '004',
+                  Spotify: 'd',
+                  HitsCraftData: {
+                    song: 'OTHER',
+                    author: 'Different',
+                    year: '2001',
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    ),
+  });
+  await page.getByRole('checkbox', { name: 'Select all', exact: true }).check();
+  await page.getByRole('button', { name: 'Review selected cards' }).click();
+  await page.getByRole('button', { name: 'Detect duplicates' }).click();
+  const report = page.getByRole('region', { name: 'Duplicate report' });
+  const review = page.getByRole('table', { name: 'Review cards' });
+  await expect(report.getByRole('status')).toHaveText(
+    '2 duplicate groups found among included cards.',
+  );
+  await expect(report.getByText('Match by song title:')).toBeVisible();
+  await expect(
+    report.getByText('Complete match (song, artist and year)'),
+  ).toBeVisible();
+  await report.getByRole('checkbox', { name: /Card 002/ }).uncheck();
+  await expect(
+    review.getByRole('checkbox', { name: 'Include card 002' }),
+  ).not.toBeChecked();
+  await report.getByRole('button', { name: 'Next page' }).click();
+  await expect(
+    report.getByText('Partial match (song title only)'),
+  ).toBeVisible();
+  await expect(report.getByText(/Different.*2001/)).toBeVisible();
 });

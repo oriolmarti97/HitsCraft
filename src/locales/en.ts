@@ -147,11 +147,14 @@ export const messages = {
     label: 'Duplicate',
     title: 'Duplicate report',
     pagination: 'Duplicate pages',
-    none: 'No duplicate Spotify IDs found among included cards.',
+    bySpotify: 'Match by Spotify ID',
+    bySong: 'Match by song title',
+    complete: 'Complete match (song, artist and year)',
+    partial: 'Partial match (song title only)',
+    missing: 'Not provided',
+    none: 'No duplicates found among included cards.',
     found: (count: number) =>
-      count === 1
-        ? '1 duplicate Spotify ID found among included cards.'
-        : `${numberFormatter.format(count)} duplicate Spotify IDs found among included cards.`,
+      `${numberFormatter.format(count)} duplicate ${count === 1 ? 'group' : 'groups'} found among included cards.`,
     row: (
       position: number,
       song: string,
