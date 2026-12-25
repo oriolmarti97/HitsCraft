@@ -146,6 +146,7 @@ export const messages = {
     detect: 'Detect duplicates',
     label: 'Duplicate',
     title: 'Duplicate report',
+    pagination: 'Duplicate pages',
     none: 'No duplicate Spotify IDs found among included cards.',
     found: (count: number) =>
       count === 1
