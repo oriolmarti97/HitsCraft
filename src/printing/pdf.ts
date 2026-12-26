@@ -13,15 +13,28 @@ import type { CardTemplates } from './svg-templates';
 import { defaultTemplatePreset } from './template-presets';
 import { CardExportError } from './card-export-error';
 
-function drawCutBorder(page: PDFPage, x: number, y: number, printLayout: PrintLayout) {
-  page.drawRectangle({
-    x: pt(x),
-    y: pt(printLayout.paperHeight - y - printLayout.cardSize),
-    width: pt(printLayout.cardSize),
-    height: pt(printLayout.cardSize),
-    borderWidth: 0.3,
-    borderColor: rgb(0.65, 0.65, 0.65),
-  });
+function drawCutBorder(page: PDFPage, { x, y }: { x: number; y: number }, printLayout: PrintLayout) {
+  const left = x;
+  const right = x + printLayout.cardSize;
+  const top = printLayout.paperHeight - y;
+  const bottom = top - printLayout.cardSize;
+  const style = { thickness: 0.3, color: rgb(0.8, 0.8, 0.8) };
+
+  for (const edge of [top, bottom]) {
+    page.drawLine({
+      start: { x: 0, y: pt(edge) },
+      end: { x: pt(printLayout.paperWidth), y: pt(edge) },
+      ...style,
+    });
+  }
+
+  for (const edge of [left, right]) {
+    page.drawLine({
+      start: { x: pt(edge), y: 0 },
+      end: { x: pt(edge), y: pt(printLayout.paperHeight) },
+      ...style,
+    });
+  }
 }
 
 async function embedCardFace(
@@ -94,7 +107,6 @@ export async function generateCardPdf(
         width: pt(printLayout.cardSize),
         height: pt(printLayout.cardSize),
       });
-      drawCutBorder(front, informationPosition.x, informationPosition.y, printLayout);
       const qrImage = await embedCardFace(
         document,
         item,
@@ -110,10 +122,17 @@ export async function generateCardPdf(
         width: pt(printLayout.cardSize),
         height: pt(printLayout.cardSize),
       });
-      drawCutBorder(back, qrPosition.x, qrPosition.y, printLayout);
       // Process user input between cards so a changed configuration can cancel the export.
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       signal?.throwIfAborted();
+    }
+
+    for (let slot = 0; slot < Math.min(cardsPerSheet, cards.length - start); slot++) {
+      const mode = settings.duplexMode;
+      const info = cardPosition(slot, 'information', printLayout, mode);
+      const qr = cardPosition(slot, 'qr', printLayout, mode);
+      drawCutBorder(front, info, printLayout);
+      drawCutBorder(back, qr, printLayout);
     }
   }
 

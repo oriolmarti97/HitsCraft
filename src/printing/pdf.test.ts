@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFPage, rgb } from 'pdf-lib';
 import { generateCardPdf } from './pdf';
 import { renderCardFace } from './template';
-import { defaultPrintSettings, type PrintableCard } from './layout';
+import {
+  cardPosition,
+  createPrintLayout,
+  defaultPrintSettings,
+  millimetersToPoints as pt,
+  type PrintableCard,
+} from './layout';
 import { defaultTemplatePreset } from './template-presets';
 
 vi.mock('./template', () => ({ renderCardFace: vi.fn() }));
@@ -34,6 +40,46 @@ test('creates a PDF when its signal is not aborted', async () => {
   const pdf = await PDFDocument.load(bytes);
   expect(pdf.getPageCount()).toBe(2);
   expect(renderCardFace).toHaveBeenCalledTimes(4);
+});
+
+test.each([0, 6])('draws extended light cutting lines with a %i mm gap', async (gap) => {
+  const operations = new Map<PDFPage, string[]>();
+  const image = PDFPage.prototype.drawImage;
+  const line = PDFPage.prototype.drawLine;
+  vi.spyOn(PDFPage.prototype, 'drawImage').mockImplementation(function (this: PDFPage, ...args) {
+    operations.set(this, [...(operations.get(this) ?? []), 'image']);
+    return image.apply(this, args);
+  });
+  const lines = vi.spyOn(PDFPage.prototype, 'drawLine').mockImplementation(function (this: PDFPage, ...args) {
+    operations.set(this, [...(operations.get(this) ?? []), 'border']);
+    return line.apply(this, args);
+  });
+
+  await generateCardPdf(cards, defaultTemplatePreset.templates, {
+    ...defaultPrintSettings,
+    cardGap: gap,
+  });
+
+  expect([...operations.values()]).toEqual([
+    ['image', 'image', ...Array(8).fill('border')],
+    ['image', 'image', ...Array(8).fill('border')],
+  ]);
+  const layout = createPrintLayout(60, gap);
+  expect(layout).not.toBeNull();
+  if (!layout) throw new Error('Invalid test layout');
+  const position = cardPosition(0, 'information', layout, 'long-edge');
+  expect(lines.mock.calls[0][0]).toEqual({
+    start: { x: 0, y: pt(layout.paperHeight - position.y) },
+    end: { x: pt(layout.paperWidth), y: pt(layout.paperHeight - position.y) },
+    thickness: 0.3,
+    color: rgb(0.8, 0.8, 0.8),
+  });
+  expect(lines.mock.calls[2][0]).toEqual({
+    start: { x: pt(position.x), y: 0 },
+    end: { x: pt(position.x), y: pt(layout.paperHeight) },
+    thickness: 0.3,
+    color: rgb(0.8, 0.8, 0.8),
+  });
 });
 
 test('does not start rendering when already aborted', async () => {
