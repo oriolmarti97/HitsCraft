@@ -170,10 +170,12 @@ export const messages = {
     previewPosition: (position: number, total: number, collection: string, sku: string, number: string) =>
       `Page ${numberFormatter.format(position)} of ${numberFormatter.format(total)}: ${collection} (${sku}) · Card ${number}`,
     validationFailed: 'Fix the following card errors before exporting:',
+    validatingTemplates: 'Validating card templates…',
     renderError: 'Could not render this face as an image. Check the SVG template and browser support.',
     missingSku: 'The collection SKU is empty. Correct it in the source JSON before importing again.',
     missingCardNumber: 'The card number is empty. Correct it in the source JSON before importing again.',
     invalidIdentifiers: 'The collection SKU or card number cannot be encoded in a QR URL.',
+    qrCapacityExceeded: 'The QR URL is too long to fit in a QR code. Shorten the locale or the card identifiers.',
     cardError: (position: number, collection: string, sku: string, number: string, face: string, error: string) =>
       `${collection} (${sku}) · Card "${number}" · ${face} · Position ${numberFormatter.format(position)}: ${error}`,
     previewFaces: { information: 'Information face', qr: 'QR face' },

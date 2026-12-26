@@ -1,9 +1,16 @@
-import { expect, test } from 'vitest';
-import { previewCards, templateErrorMessage } from './template-previews';
+import { expect, test, vi } from 'vitest';
+import QRCode from 'qrcode';
+import {
+  createCardTemplateValidation,
+  validateCardIdentifiers,
+  validateQrCapacity,
+  templateErrorMessage,
+} from './template-previews';
 import { defaultTemplatePreset } from './printing/template-presets';
 import { CardExportError } from './printing/card-export-error';
-import { SvgTemplateError } from './printing/svg-templates';
+import { SvgTemplateError, validateTemplate, type CardTemplates } from './printing/svg-templates';
 import type { PrintableCard } from './printing/layout';
+import { hitsterCardUrl } from './printing/layout';
 
 const cards: readonly PrintableCard[] = ['2025', '0'].map((year, index) => ({
   card: {
@@ -16,6 +23,49 @@ const cards: readonly PrintableCard[] = ['2025', '0'].map((year, index) => ({
   collection: { name: `Collection ${index + 1}`, sku: `set-${index + 1}` },
 }));
 
+function prepare(template: string, items: readonly PrintableCard[], face: keyof CardTemplates) {
+  const preparation = createCardTemplateValidation(template, items, face);
+  while (!preparation.prepareNext(1)) {
+    /* Process the next batch. */
+  }
+  return preparation.finish();
+}
+
+function validateCardTemplates(templates: CardTemplates, items: readonly PrintableCard[]) {
+  return (['information', 'qr'] as const).flatMap((face) => {
+    const prepared = prepare(templates[face], items, face);
+    const gameName = items[0]?.gameName ?? '';
+    return [...prepared.immediate(gameName), ...prepared.dependentChunk(gameName, 0, prepared.dependentCount)];
+  });
+}
+
+test.each([
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><text>{{gameName}}</text></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><text data-label="{{gameName}}">{{song}}</text></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{gameName}} 60" />',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><{{gameName}} /></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><!--{{gameName}}--></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><![CDATA[{{gameName}}]]></svg>',
+])('prepared validation matches direct validation for editable game names', (template) => {
+  const prepared = prepare(template, cards, 'information');
+  for (const gameName of ['', '60', '0', 'rect', '--', ']]>', '<&"', '\u0000', '\ud800']) {
+    const namedCards = cards.map((item) => ({ ...item, gameName }));
+    const direct = namedCards.flatMap((item, index) => {
+      try {
+        validateTemplate(template, item);
+        return [];
+      } catch (error) {
+        return [{ position: index + 1, error: templateErrorMessage(error) }];
+      }
+    });
+    expect(
+      [...prepared.immediate(gameName), ...prepared.dependentChunk(gameName, 0, prepared.dependentCount)]
+        .sort((a, b) => a.position - b.position)
+        .map(({ position, error }) => ({ position, error })),
+    ).toEqual(direct.map(({ position, error }) => ({ position, error })));
+  }
+});
+
 function secondCard(): PrintableCard {
   const card = cards[1];
   if (!card) throw new Error('Second card fixture is missing');
@@ -23,16 +73,14 @@ function secondCard(): PrintableCard {
 }
 
 test('validates both faces of every card and identifies a formula failure on a later card', () => {
-  const result = previewCards(
+  const issues = validateCardTemplates(
     {
       ...defaultTemplatePreset.templates,
       information: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><text>{{= 1 / year}}</text></svg>',
     },
     cards,
   );
-  expect(result.cards[0]?.faces.information.ok).toBe(true);
-  expect(result.cards[1]?.faces.information.ok).toBe(false);
-  expect(result.issues).toEqual([
+  expect(issues).toEqual([
     {
       item: secondCard(),
       position: 2,
@@ -54,11 +102,6 @@ test.each([
     message: 'The card number is empty',
   },
   {
-    name: 'locale',
-    item: { ...secondCard(), qrLocale: '..' },
-    message: 'Enter a valid QR URL locale',
-  },
-  {
     name: 'unencodable identifier',
     item: { ...secondCard(), card: { ...secondCard().card, number: '\ud800' } },
     message: 'cannot be encoded',
@@ -66,8 +109,8 @@ test.each([
 ])('reports an invalid later $name with QR face context', ({ item, message }) => {
   const first = cards[0];
   if (!first) throw new Error('First card fixture is missing');
-  const result = previewCards(defaultTemplatePreset.templates, [first, item]);
-  expect(result.issues).toEqual([
+  const issues = validateCardIdentifiers([first, item]);
+  expect(issues).toEqual([
     {
       item,
       position: 2,
@@ -77,38 +120,108 @@ test.each([
   ]);
 });
 
-test('checks required QR identifiers even when the edited QR face omits its placeholder', () => {
+test('checks QR identifiers independently of the QR template', () => {
   const item = { ...secondCard(), card: { ...secondCard().card, number: '' } };
-  const result = previewCards(
+  expect(validateCardIdentifiers([item])[0]?.error).toContain('The card number is empty');
+});
+
+test('checks QR capacity using the selected locale without encoding ordinary URLs', () => {
+  const createQr = vi.spyOn(QRCode, 'create');
+  try {
+    const item = secondCard();
+    const baseLength = hitsterCardUrl(item.collection.sku, item.card.number, 'a').length - 1;
+    const safeLocale = 'a'.repeat(2331 - baseLength);
+    expect(validateQrCapacity(defaultTemplatePreset.templates, [item], safeLocale)).toEqual([]);
+    expect(createQr).not.toHaveBeenCalled();
+
+    const longLocale = 'a'.repeat(2400);
+    expect(validateQrCapacity(defaultTemplatePreset.templates, [item], longLocale)).toEqual([
+      {
+        item,
+        position: 1,
+        face: 'qr',
+        error: expect.stringContaining('too long'),
+      },
+    ]);
+    expect(createQr).toHaveBeenCalled();
+  } finally {
+    createQr.mockRestore();
+  }
+});
+
+test('accepts long mixed-mode QR URLs and checks every face that uses QR', () => {
+  const item = {
+    ...secondCard(),
+    card: { ...secondCard().card, number: '1'.repeat(2600) },
+  };
+  expect(validateQrCapacity(defaultTemplatePreset.templates, [item], 'en')).toEqual([]);
+
+  const oversized = {
+    ...item,
+    card: { ...item.card, number: 'a'.repeat(2400) },
+  };
+  const usesQr = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">{{qr}}</svg>';
+  expect(validateQrCapacity({ information: usesQr, qr: usesQr }, [oversized], 'en').map(({ face }) => face)).toEqual([
+    'information',
+    'qr',
+  ]);
+  expect(validateQrCapacity({ information: '<svg />', qr: '<svg />' }, [oversized], 'en')).toEqual([]);
+});
+
+test('validates formulas on both faces without generating a QR image', () => {
+  const issues = validateCardTemplates(
     {
-      ...defaultTemplatePreset.templates,
-      qr: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" />',
+      information: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><text>{{= 1 / year}}</text></svg>',
+      qr: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><text>{{= 1 / year}}</text>{{qr}}</svg>',
     },
-    [item],
+    cards,
   );
-  expect(result.issues[0]?.error).toContain('The card number is empty');
+  expect(issues.map(({ position, face }) => ({ position, face }))).toEqual([
+    { position: 2, face: 'information' },
+    { position: 2, face: 'qr' },
+  ]);
+});
+
+test('validates each card without generating QR codes', () => {
+  const createQr = vi.spyOn(QRCode, 'create');
+  try {
+    const manyCards = Array.from({ length: 20 }, () => cards[0]).filter(
+      (card): card is PrintableCard => card !== undefined,
+    );
+    expect(validateCardTemplates(defaultTemplatePreset.templates, manyCards)).toEqual([]);
+    expect(createQr).not.toHaveBeenCalled();
+  } finally {
+    createQr.mockRestore();
+  }
+});
+
+test('reports invalid identifiers on both faces when the information face uses QR', () => {
+  const item = { ...secondCard(), card: { ...secondCard().card, number: '' } };
+  const templates = {
+    ...defaultTemplatePreset.templates,
+    information: '<svg>{{qr}}</svg>',
+  };
+  expect(validateCardIdentifiers([item], templates).map(({ face }) => face)).toEqual(['information', 'qr']);
 });
 
 test('reports unknown placeholders for each affected card and face', () => {
-  const result = previewCards(
+  const result = validateCardTemplates(
     {
       ...defaultTemplatePreset.templates,
       qr: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><text>{{unknown}}</text></svg>',
     },
     cards,
   );
-  expect(result.issues).toHaveLength(2);
-  for (const issue of result.issues) {
+  expect(result).toHaveLength(2);
+  for (const issue of result) {
     expect(issue.face).toBe('qr');
     expect(issue.error).toContain('Unknown template placeholder: unknown');
   }
 });
 
 test('handles empty export selections without inventing a preview', () => {
-  expect(previewCards(defaultTemplatePreset.templates, [])).toEqual({
-    cards: [],
-    issues: [],
-  });
+  expect(validateCardTemplates(defaultTemplatePreset.templates, [])).toEqual([]);
+  expect(validateCardIdentifiers([])).toEqual([]);
 });
 
 test('describes image rendering failures with collection, number, face, and position', () => {

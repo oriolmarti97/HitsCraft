@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function openExport(page: Page, secondSku = 'set-b', secondNumber = '00001') {
+async function openExport(page: Page, secondSku = 'set-b', secondNumber = '00001', extraCards = 0) {
   await page.goto('/');
   await page.getByLabel('Choose JSON file').setInputFiles({
     name: 'previews.json',
@@ -51,6 +51,15 @@ async function openExport(page: Page, secondSku = 'set-b', secondNumber = '00001
                     year: '1999',
                   },
                 },
+                ...Array.from({ length: extraCards }, (_, index) => ({
+                  CardNumber: String(index + 3).padStart(5, '0'),
+                  Spotify: '',
+                  HitsCraftData: {
+                    song: `Extra song ${index + 1}`,
+                    author: 'Artist',
+                    year: '2000',
+                  },
+                })),
               ],
             },
           },
@@ -183,6 +192,89 @@ test('browses both faces in export order and resets safely when included cards c
   await expect(pageNumber).toHaveValue('1');
   await expect(preview.getByRole('img')).toHaveCount(2);
   expect(await informationSource(page)).toContain('Gamma');
+});
+
+test('changing the game name does not reparse every card', async ({ page }) => {
+  await page.addInitScript(() => {
+    let parses = 0;
+    const parse = DOMParser.prototype.parseFromString;
+    DOMParser.prototype.parseFromString = function (source, type) {
+      parses += 1;
+      return parse.call(this, source, type);
+    };
+    Object.defineProperty(window, '__svgParseCount', { get: () => parses });
+  });
+  await openExport(page, 'set-b', '00001', 50);
+  const download = page.getByRole('button', {
+    name: 'Download card PDF',
+    exact: true,
+  });
+  await expect(download).toBeEnabled();
+  await page.getByText('Print settings', { exact: true }).click();
+  const name = page.getByRole('textbox', { name: 'Game name', exact: true });
+  const qrPreview = page.getByRole('img', {
+    name: 'QR face preview',
+    exact: true,
+  });
+  const qrSource = await qrPreview.getAttribute('src');
+  const parseCount = () =>
+    page.evaluate(() => {
+      const count: unknown = Reflect.get(window, '__svgParseCount');
+      return typeof count === 'number' ? count : -1;
+    });
+
+  for (const value of ['Name 1', 'Name 12', 'Name 123']) {
+    const before = await parseCount();
+    await name.fill(value);
+    await expect.poll(() => informationSource(page)).toContain(value);
+    await expect(download).toBeEnabled();
+    expect((await parseCount()) - before).toBeLessThanOrEqual(5);
+    await expect(qrPreview).toHaveAttribute('src', qrSource ?? '');
+  }
+
+  await page.getByText('Card templates', { exact: true }).click();
+  const editor = page.getByRole('textbox', {
+    name: 'Information face SVG',
+    exact: true,
+  });
+  const template = await editor.inputValue();
+  const before = await parseCount();
+  await editor.fill(template.replace('</svg>', '<text>Updated</text></svg>'));
+  await expect(download).toBeDisabled();
+  expect((await parseCount()) - before).toBeLessThanOrEqual(5);
+  await editor.fill('<svg>');
+  await editor.fill(template.replace('</svg>', '<text>Updated</text></svg>'));
+  await expect(download).toBeDisabled();
+  await expect(download).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(await informationSource(page)).toContain('Updated');
+});
+
+test('validates templates against the current game name', async ({ page }) => {
+  await openExport(page);
+  await page.getByText('Card templates', { exact: true }).click();
+  await page
+    .getByRole('textbox', { name: 'Information face SVG', exact: true })
+    .fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{gameName}} 60" />');
+  const download = page.getByRole('button', {
+    name: 'Download card PDF',
+    exact: true,
+  });
+  await expect(download).toBeDisabled();
+  await page.getByText('Print settings', { exact: true }).click();
+  const name = page.getByRole('textbox', { name: 'Game name', exact: true });
+  await name.fill('60');
+  await expect(download).toBeEnabled();
+  await name.fill('0');
+  await expect(download).toBeDisabled();
+  await expect(page.getByText('Validating card templates…')).toBeVisible();
+  await name.fill('60');
+  await expect(download).toBeDisabled();
+  await expect(download).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await name.fill('0');
+  await expect(page.getByRole('alert')).toContainText('Enter valid SVG');
+  await expect(download).toBeDisabled();
 });
 
 test('a later formula failure blocks export even while another valid card is previewed', async ({ page }) => {

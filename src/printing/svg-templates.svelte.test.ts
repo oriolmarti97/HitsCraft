@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
-import { buildCardSvg, SvgTemplateError } from './svg-templates';
+import { buildCardSvg, SvgTemplateError, validateTemplate } from './svg-templates';
 import { defaultTemplatePreset, templatePresets } from './template-presets';
 import { evaluateFormula } from './formula';
 import { renderCardFace } from './template';
+import { createCardTemplateValidation } from '../template-previews';
 import QRCode from 'qrcode';
 
 const item = {
@@ -16,6 +17,28 @@ const item = {
   collection: { name: 'My collection', sku: 'aaaa0008' },
   gameName: 'My game',
 };
+
+test.each([
+  {
+    template:
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><text>&#72;itsCraftGameNameMarker</text><!--{{gameName}}--></svg>',
+    gameName: '--',
+  },
+  {
+    template: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><text>]]{{gameName}}></text></svg>',
+    gameName: '',
+  },
+  {
+    template: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><text>{{gameName}}></text></svg>',
+    gameName: ']]',
+  },
+])('does not reuse game name validation across XML boundaries', ({ template, gameName }) => {
+  const preparation = createCardTemplateValidation(template, [item], 'information');
+  expect(preparation.prepareNext(1)).toBe(true);
+  const validate = preparation.finish();
+  expect(validate.dependentChunk(gameName, 0, 1)).toHaveLength(1);
+  expect(() => buildCardSvg(template, { ...item, gameName })).toThrow(new SvgTemplateError('invalidSvg'));
+});
 
 test('encodes the configured locale in the generated QR modules', () => {
   const source = defaultTemplatePreset.templates.qr;
@@ -241,6 +264,24 @@ test('reports invalid SVG and unknown placeholders', () => {
   expect(() =>
     buildCardSvg(defaultTemplatePreset.templates.information.replace('{{song}}', '{{missing}}'), item),
   ).toThrow(new SvgTemplateError('unknownPlaceholder', 'missing'));
+});
+
+test('validates viewBox substitutions with each card’s actual data', () => {
+  const source = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{=year}} 60" />';
+  const invalid = { ...item, card: { ...item.card, year: '-2020' } };
+  expect(() => validateTemplate(source, invalid)).toThrow(new SvgTemplateError('invalidSvg'));
+  expect(() => validateTemplate(source, item)).not.toThrow();
+  expect(() => buildCardSvg(source, item)).not.toThrow();
+});
+
+test('validates substituted XML characters and template markup per card', () => {
+  const text = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><text>{{song}}</text></svg>';
+  const invalid = { ...item, card: { ...item.card, song: 'bad\u0001text' } };
+  expect(() => validateTemplate(text, invalid)).toThrow(new SvgTemplateError('invalidSvg'));
+  const dynamicTag = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><{{song}} /></svg>';
+  const valid = { ...item, card: { ...item.card, song: 'rect' } };
+  expect(() => validateTemplate(dynamicTag, valid)).not.toThrow();
+  expect(() => buildCardSvg(dynamicTag, valid)).not.toThrow();
 });
 
 test('supports local gradients and user-defined geometry', () => {

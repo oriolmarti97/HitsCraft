@@ -78,8 +78,8 @@ function validateSvg(source: string): SVGSVGElement {
   return root;
 }
 
-export function buildCardSvg(template: string, item: PrintableCard, cardSize = defaultPrintSettings.cardSize): string {
-  const values: Readonly<Record<string, string>> = {
+function cardValues(item: PrintableCard): Readonly<Record<string, string>> {
+  return {
     song: item.card.song,
     author: item.card.author,
     year: item.card.year,
@@ -89,33 +89,101 @@ export function buildCardSvg(template: string, item: PrintableCard, cardSize = d
     cardNumber: item.card.number,
     spotifyId: item.card.spotifyId,
   };
+}
 
-  const source = template.replace(/{{\s*([^{}]+?)\s*}}/g, (_, content: string) => {
-    const field = content.trim();
-    if (field.startsWith('=')) {
-      try {
-        const numeric = (value: string) => {
-          const number = Number(value.trim());
-          return Number.isFinite(number) ? number : 0;
-        };
-        return String(
-          evaluateFormula(field.slice(1), {
-            year: numeric(item.card.year),
-            cardNumber: numeric(item.card.number),
-          }),
-        );
-      } catch {
-        throw new SvgTemplateError('invalidFormula');
+export function validateTemplate(template: string, item: PrintableCard): void {
+  validateSvg(substituteTemplate(template, item, () => '<svg />'));
+}
+
+export function usesTemplatePlaceholder(template: string, name: string): boolean {
+  return [...template.matchAll(/{{\s*([^{}]+?)\s*}}/g)].some((match) => match[1]?.trim() === name);
+}
+
+// Reusing validation is safe only when every occurrence is ordinary XML data.
+// Names, namespaces, comments, CDATA and the root viewBox require validation
+// with the actual value because it can change the document's validity.
+export function hasSafeGameNamePositions(template: string, item: PrintableCard): boolean {
+  const expected = [...template.matchAll(/{{\s*([^{}]+?)\s*}}/g)].filter(
+    (match) => match[1]?.trim() === 'gameName',
+  ).length;
+  if (!expected) return true;
+  // Inspect decoded XML as well as the source: character references can
+  // otherwise create the marker in a different node and hide an unsafe use.
+  const emptyRoot = validateSvg(substituteTemplate(template, { ...item, gameName: '' }, () => '<svg />'));
+  const decodedValues: string[] = [];
+
+  const collect = (node: Node) => {
+    decodedValues.push(node.nodeName, node.nodeValue ?? '');
+    if (node instanceof Element) {
+      for (const attr of node.attributes) decodedValues.push(attr.name, attr.value);
+    }
+    for (const child of node.childNodes) collect(child);
+  };
+
+  collect(emptyRoot);
+
+  let marker = 'HitsCraftGameNameMarker';
+  const inputs = [template, ...Object.values(cardValues(item)), ...decodedValues];
+  while (inputs.some((value) => value.includes(marker))) marker += 'x';
+
+  const root = validateSvg(substituteTemplate(template, { ...item, gameName: marker }, () => '<svg />'));
+  let found = 0;
+
+  const inspect = (node: Node) => {
+    // Isolated values cannot form forbidden XML sequences with adjacent data.
+    if (node.nodeType === Node.TEXT_NODE && node.nodeValue === marker) found++;
+    if (node instanceof Element) {
+      for (const attr of node.attributes) {
+        if (attr.namespaceURI || (node === root && attr.name === 'viewBox')) continue;
+        if (attr.value === marker) found++;
       }
     }
-    if (field === 'qr') return qrMarkup(item);
-    const value = values[field];
-    if (value === undefined || !Object.hasOwn(values, field)) throw new SvgTemplateError('unknownPlaceholder', field);
-    return escapeXml(value);
-  });
+    for (const child of node.childNodes) inspect(child);
+  };
+
+  inspect(root);
+  return found === expected;
+}
+
+export function validateGameNameXml(value: string): void {
+  validateSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><text>${escapeXml(value)}</text></svg>`);
+}
+
+function evaluateCardFormula(formula: string, item: PrintableCard): number {
+  const numeric = (value: string) => {
+    const number = Number(value.trim());
+    return Number.isFinite(number) ? number : 0;
+  };
+
+  try {
+    return evaluateFormula(formula, {
+      year: numeric(item.card.year),
+      cardNumber: numeric(item.card.number),
+    });
+  } catch {
+    throw new SvgTemplateError('invalidFormula');
+  }
+}
+
+export function buildCardSvg(template: string, item: PrintableCard, cardSize = defaultPrintSettings.cardSize): string {
+  const source = substituteTemplate(template, item, () => qrMarkup(item));
 
   const root = validateSvg(source);
   root.setAttribute('width', String(cardRasterSize(cardSize)));
   root.setAttribute('height', String(cardRasterSize(cardSize)));
   return new XMLSerializer().serializeToString(root);
+}
+
+function substituteTemplate(template: string, item: PrintableCard, qr: () => string): string {
+  const values = cardValues(item);
+  return template.replace(/{{\s*([^{}]+?)\s*}}/g, (_, content: string) => {
+    const field = content.trim();
+    if (field.startsWith('=')) {
+      return String(evaluateCardFormula(field.slice(1), item));
+    }
+    if (field === 'qr') return qr();
+    const value = values[field];
+    if (value === undefined || !Object.hasOwn(values, field)) throw new SvgTemplateError('unknownPlaceholder', field);
+    return escapeXml(value);
+  });
 }

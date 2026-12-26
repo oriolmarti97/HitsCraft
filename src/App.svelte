@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import brandIcon from './assets/hitscraft-icon.svg';
   import LicenseContent from './LicenseContent.svelte';
-  import { SvelteSet } from 'svelte/reactivity';
+  import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import {
     CatalogFormatError,
     parseCatalog,
@@ -19,12 +19,23 @@
   import Help from './Help.svelte';
   import Collaborators from './Collaborators.svelte';
   import { collaborators } from './collaborators';
-  import type { CardTemplates } from './printing/svg-templates';
+  import {
+    usesTemplatePlaceholder,
+    type CardTemplates,
+  } from './printing/svg-templates';
   import {
     defaultTemplatePreset,
     type TemplatePreset,
   } from './printing/template-presets';
-  import { cardErrorMessage, previewCards } from './template-previews';
+  import {
+    cardErrorMessage,
+    createCardTemplateValidation,
+    previewTemplate,
+    validateCardIdentifiers,
+    validateQrCapacity,
+    type PreviewIssue,
+    type PreparedTemplateValidation,
+  } from './template-previews';
   import {
     createPrintLayout,
     defaultQrColor,
@@ -77,21 +88,196 @@
   let templatePreset = $state.raw<TemplatePreset>(defaultTemplatePreset);
   let templates = $state.raw<CardTemplates>(defaultTemplatePreset.templates);
   let previewIndex = $state(0);
-  const exportPreview = $derived(
-    previewCards(
-      templates,
-      exportCards.map((item) => ({
-        ...item,
-        gameName: gameName.trim(),
-        qrLocale: qrLocale.trim(),
-        qrColor,
-      })),
-      printLayout?.cardSize,
-    ),
-  );
-  const selectedPreview = $derived(exportPreview.cards[previewIndex]);
-  const templatePreviews = $derived(selectedPreview?.faces);
   let screen = $state<Screen>('import');
+  const normalizedGameName = $derived(gameName.trim());
+  const informationTemplate = $derived(templates.information);
+  const qrTemplate = $derived(templates.qr);
+  const identifierIssues = $derived(
+    validateCardIdentifiers(exportCards, templates),
+  );
+  const informationInput = $derived({
+    template: informationTemplate,
+    cards: exportCards,
+  });
+  const qrInput = $derived({ template: qrTemplate, cards: exportCards });
+  let informationResult = $state.raw<{
+    readonly input: typeof informationInput;
+    readonly validation: PreparedTemplateValidation;
+  } | null>(null);
+  let qrResult = $state.raw<{
+    readonly input: typeof qrInput;
+    readonly validation: PreparedTemplateValidation;
+  } | null>(null);
+  const informationValidation = $derived(
+    informationResult?.input === informationInput
+      ? informationResult.validation
+      : null,
+  );
+  const qrValidation = $derived(
+    qrResult?.input === qrInput ? qrResult.validation : null,
+  );
+  function scheduleTemplatePreparation(
+    input: {
+      readonly template: string;
+      readonly cards: readonly PrintableCard[];
+    },
+    face: keyof CardTemplates,
+    onComplete: (validation: PreparedTemplateValidation) => void,
+  ): () => void {
+    const preparation = createCardTemplateValidation(
+      input.template,
+      input.cards,
+      face,
+    );
+    let timer: ReturnType<typeof setTimeout>;
+    let cancelled = false;
+    const processBatch = () => {
+      if (cancelled) return;
+      if (preparation.prepareNext(20)) onComplete(preparation.finish());
+      else timer = setTimeout(processBatch, 0);
+    };
+    timer = setTimeout(processBatch, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }
+  $effect(() => {
+    const input = informationInput;
+    if (screen !== 'export' || informationResult?.input === input) return;
+    return scheduleTemplatePreparation(input, 'information', (validation) => {
+      informationResult = { input, validation };
+    });
+  });
+  $effect(() => {
+    const input = qrInput;
+    if (screen !== 'export' || qrResult?.input === input) return;
+    return scheduleTemplatePreparation(input, 'qr', (validation) => {
+      qrResult = { input, validation };
+    });
+  });
+  const validationInput = $derived({
+    information: informationValidation,
+    qr: qrValidation,
+    gameName: normalizedGameName,
+  });
+  let dependentResult = $state.raw<{
+    readonly input: typeof validationInput;
+    readonly issues: readonly PreviewIssue[];
+  } | null>(null);
+  const templateValidationPending = $derived(
+    !validationInput.information ||
+      !validationInput.qr ||
+      ((validationInput.information.dependentCount > 0 ||
+        validationInput.qr.dependentCount > 0) &&
+        dependentResult?.input !== validationInput),
+  );
+  const templateIssues = $derived([
+    ...(informationValidation?.immediate(normalizedGameName) ?? []),
+    ...(qrValidation?.immediate(normalizedGameName) ?? []),
+    ...(dependentResult?.input === validationInput
+      ? dependentResult.issues
+      : []),
+  ]);
+  // Timers let the browser process input between batches and discard stale work.
+  $effect(() => {
+    const input = validationInput;
+    if (
+      screen !== 'export' ||
+      !input.information ||
+      !input.qr ||
+      (!input.information.dependentCount && !input.qr.dependentCount) ||
+      dependentResult?.input === input
+    )
+      return;
+    const information = input.information;
+    const qr = input.qr;
+    const batchSize = 20;
+    const issues: PreviewIssue[] = [];
+    let offset = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    let cancelled = false;
+    const processBatch = () => {
+      if (cancelled) return;
+      issues.push(
+        ...information.dependentChunk(input.gameName, offset, batchSize),
+      );
+      issues.push(...qr.dependentChunk(input.gameName, offset, batchSize));
+      offset += batchSize;
+      if (offset < Math.max(information.dependentCount, qr.dependentCount)) {
+        timer = setTimeout(processBatch, 0);
+      } else {
+        dependentResult = { input, issues };
+      }
+    };
+    timer = setTimeout(processBatch, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  });
+  const capacityIssues = $derived(
+    validateQrCapacity(templates, exportCards, qrLocale.trim()),
+  );
+  const exportIssues = $derived.by(() => {
+    const issues = new SvelteMap<string, (typeof identifierIssues)[number]>();
+    for (const issue of [
+      ...identifierIssues,
+      ...templateIssues,
+      ...capacityIssues,
+    ]) {
+      const key = `${issue.position}-${issue.face}`;
+      if (!issues.has(key)) issues.set(key, issue);
+    }
+    return [...issues.values()];
+  });
+  const selectedCard = $derived(exportCards[previewIndex]);
+  const informationPreview = $derived.by(() => {
+    const item = selectedCard;
+    if (!item) return undefined;
+    const needsQr = usesTemplatePlaceholder(informationTemplate, 'qr');
+    return previewTemplate(
+      informationTemplate,
+      {
+        ...item,
+        gameName: usesTemplatePlaceholder(informationTemplate, 'gameName')
+          ? gameName.trim()
+          : '',
+        qrLocale: needsQr ? qrLocale.trim() : undefined,
+        qrColor: needsQr ? qrColor : undefined,
+      },
+      printLayout?.cardSize,
+    );
+  });
+  const qrPreview = $derived.by(() => {
+    const item = selectedCard;
+    if (!item) return undefined;
+    const needsQr = usesTemplatePlaceholder(qrTemplate, 'qr');
+    return previewTemplate(
+      qrTemplate,
+      {
+        ...item,
+        gameName: usesTemplatePlaceholder(qrTemplate, 'gameName')
+          ? gameName.trim()
+          : '',
+        qrLocale: needsQr ? qrLocale.trim() : undefined,
+        qrColor: needsQr ? qrColor : undefined,
+      },
+      printLayout?.cardSize,
+    );
+  });
+  const selectedPreview = $derived.by(() => {
+    const item = exportCards[previewIndex];
+    if (!item || !informationPreview || !qrPreview) return undefined;
+    return {
+      item,
+      faces: {
+        information: informationPreview,
+        qr: qrPreview,
+      },
+    };
+  });
+  const templatePreviews = $derived(selectedPreview?.faces);
   let informationPage = $state<InformationPage>('license');
   let informationDialog = $state<HTMLDialogElement>();
   let screenHeading = $state<HTMLHeadingElement>();
@@ -305,14 +491,18 @@
         {qrColor}
         {templates}
         settings={printSettings}
-        templatesValid={exportPreview.cards.length > 0 &&
-          exportPreview.issues.length === 0}
+        templatesValid={exportCards.length > 0 &&
+          !templateValidationPending &&
+          exportIssues.length === 0}
       />
-      {#if exportPreview.issues.length}
+      {#if templateValidationPending}
+        <p role="status">{messages.pdf.validatingTemplates}</p>
+      {/if}
+      {#if exportIssues.length}
         <div class="error" role="alert">
           <p>{messages.pdf.validationFailed}</p>
           <ul>
-            {#each exportPreview.issues as issue (`${issue.position}-${issue.face}`)}
+            {#each exportIssues as issue (`${issue.position}-${issue.face}`)}
               <li>
                 {cardErrorMessage(
                   issue.item,
@@ -332,7 +522,7 @@
           <p role="status">
             {messages.pdf.previewPosition(
               previewIndex + 1,
-              exportPreview.cards.length,
+              exportCards.length,
               selectedPreview.item.collection.name,
               selectedPreview.item.collection.sku,
               selectedPreview.item.card.number,
@@ -359,7 +549,7 @@
           </div>
           <Pagination
             page={previewIndex + 1}
-            totalPages={exportPreview.cards.length}
+            totalPages={exportCards.length}
             label={messages.pdf.previewNavigation}
             onPageChange={(page) => {
               previewIndex = page - 1;
