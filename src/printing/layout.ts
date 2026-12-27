@@ -112,6 +112,7 @@ export function hitsterCardUrl(sku: string, number: string, locale = defaultQrLo
   if (!sku.trim()) throw new QrUrlError('missingSku');
   if (!number.trim()) throw new QrUrlError('missingCardNumber');
   if (!validQrLocale(locale)) throw new QrUrlError('invalidQrLocale');
+  if (sku === '.' || sku === '..' || number === '.' || number === '..') throw new QrUrlError('invalidIdentifiers');
 
   try {
     return `https://www.hitstergame.com/${encodeURIComponent(locale.trim())}/${encodeURIComponent(sku)}/${encodeURIComponent(number)}`;

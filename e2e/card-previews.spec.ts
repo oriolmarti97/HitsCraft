@@ -216,7 +216,14 @@ test('changing the game name does not reparse every card', async ({ page }) => {
     name: 'QR face preview',
     exact: true,
   });
-  const qrSource = await qrPreview.getAttribute('src');
+  const qrSource = async () => {
+    const source = (await qrPreview.getAttribute('src')) ?? '';
+    return decodeURIComponent(source.slice(source.indexOf(',') + 1));
+  };
+  const qrCode = (source: string) =>
+    source.match(/<svg viewBox="0 0 \d+ \d+" width="1" height="1">[\s\S]*?<\/svg>/)?.[0];
+  const originalQrCode = qrCode(await qrSource());
+  expect(originalQrCode).toBeDefined();
   const parseCount = () =>
     page.evaluate(() => {
       const count: unknown = Reflect.get(window, '__svgParseCount');
@@ -229,7 +236,8 @@ test('changing the game name does not reparse every card', async ({ page }) => {
     await expect.poll(() => informationSource(page)).toContain(value);
     await expect(download).toBeEnabled();
     expect((await parseCount()) - before).toBeLessThanOrEqual(5);
-    await expect(qrPreview).toHaveAttribute('src', qrSource ?? '');
+    await expect.poll(qrSource).toContain(value);
+    expect(qrCode(await qrSource())).toBe(originalQrCode);
   }
 
   await page.getByText('Card templates', { exact: true }).click();
@@ -327,6 +335,14 @@ for (const missing of [
     await expect(page.getByRole('button', { name: 'Download card PDF', exact: true })).toBeDisabled();
   });
 }
+
+test('blocks export for a later card with a special URL path segment', async ({ page }) => {
+  await openExport(page, '..', '00001');
+  await expect(page.getByRole('alert')).toContainText('Collection B');
+  await expect(page.getByRole('alert')).toContainText('QR face · Position 2');
+  await expect(page.getByRole('alert')).toContainText('. and .. are not allowed');
+  await expect(page.getByRole('button', { name: 'Download card PDF', exact: true })).toBeDisabled();
+});
 
 test('reports a later image decode failure with card context and never offers a partial PDF', async ({ page }) => {
   await page.addInitScript(() => {

@@ -94,6 +94,16 @@ describe('hitsterCardUrl', () => {
     expect(() => hitsterCardUrl('set', ' ')).toThrow();
   });
 
+  it.each(['.', '..'])('rejects the special path segment %s in either identifier', (segment) => {
+    expect(() => hitsterCardUrl(segment, '001')).toThrow('invalidIdentifiers');
+    expect(() => hitsterCardUrl('set', segment)).toThrow('invalidIdentifiers');
+  });
+
+  it('preserves ordinary identifiers when the resulting URL is parsed', () => {
+    const url = new URL(hitsterCardUrl('set.a', '00.1'));
+    expect(url.pathname).toBe('/es/set.a/00.1');
+  });
+
   it('uses the selected or custom locale as one encoded path segment', () => {
     expect(hitsterCardUrl('set', '001', 'fr')).toBe('https://www.hitstergame.com/fr/set/001');
     expect(hitsterCardUrl('set', '001', ' custom/locale ')).toBe('https://www.hitstergame.com/custom%2Flocale/set/001');

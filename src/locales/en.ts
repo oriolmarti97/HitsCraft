@@ -174,7 +174,7 @@ export const messages = {
     renderError: 'Could not render this face as an image. Check the SVG template and browser support.',
     missingSku: 'The collection SKU is empty. Correct it in the source JSON before importing again.',
     missingCardNumber: 'The card number is empty. Correct it in the source JSON before importing again.',
-    invalidIdentifiers: 'The collection SKU or card number cannot be encoded in a QR URL.',
+    invalidIdentifiers: 'The collection SKU or card number cannot be encoded in a QR URL; . and .. are not allowed.',
     qrCapacityExceeded: 'The QR URL is too long to fit in a QR code. Shorten the locale or the card identifiers.',
     cardError: (position: number, collection: string, sku: string, number: string, face: string, error: string) =>
       `${collection} (${sku}) · Card "${number}" · ${face} · Position ${numberFormatter.format(position)}: ${error}`,
