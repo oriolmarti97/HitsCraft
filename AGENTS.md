@@ -65,9 +65,10 @@ Do not introduce SvelteKit, server-side rendering, or server-side runtime depend
 # JavaScript and TypeScript formatting
 
 - Aim for a line width of 120 characters; this is a formatting target, not a strict limit.
-- Prefer keeping parenthesized expressions, function arguments, and imports on one line when they fit.
+- Prefer keeping parenthesized expressions, function declarations and arguments, and imports on one line when they fit.
 - When splitting them, prefer keeping the first item on the opening line and aligning continuation items.
 - In multiline conditions, prefer keeping the first condition on the `if` line and placing logical operators at the start of continuation lines.
+- Separate clearly different blocks, even inside functions, using a newline between them
 - Accept Prettier's formatting when it differs from these preferences.
 
 # Svelte conventions
