@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { PDFDocument, PDFPage, rgb } from 'pdf-lib';
+import { PDFDocument, PDFImage, PDFPage, rgb } from 'pdf-lib';
 import { generateCardPdf } from './pdf';
-import { renderCardFace } from './template';
+import { renderCardFaceForPdf } from './template';
 import {
   cardPosition,
   createPrintLayout,
@@ -11,7 +11,7 @@ import {
 } from './layout';
 import { defaultTemplatePreset } from './template-presets';
 
-vi.mock('./template', () => ({ renderCardFace: vi.fn() }));
+vi.mock('./template', () => ({ renderCardFaceForPdf: vi.fn() }));
 
 const png =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII=';
@@ -27,7 +27,7 @@ const cards: readonly PrintableCard[] = [1, 2].map((number) => ({
 }));
 
 beforeEach(() => {
-  vi.mocked(renderCardFace).mockReset().mockResolvedValue(png);
+  vi.mocked(renderCardFaceForPdf).mockReset().mockResolvedValue({ kind: 'png', data: png });
 });
 
 afterEach(() => {
@@ -39,7 +39,65 @@ test('creates a PDF when its signal is not aborted', async () => {
   const bytes = await generateCardPdf(cards, defaultTemplatePreset.templates, defaultPrintSettings, controller.signal);
   const pdf = await PDFDocument.load(bytes);
   expect(pdf.getPageCount()).toBe(2);
-  expect(renderCardFace).toHaveBeenCalledTimes(4);
+  expect(renderCardFaceForPdf).toHaveBeenCalledTimes(4);
+});
+
+test('embeds each face before rendering the next one', async () => {
+  const originalEmbed = PDFImage.prototype.embed;
+  let completedEmbeds = 0;
+  const embedsBeforeRender: number[] = [];
+  vi.spyOn(PDFImage.prototype, 'embed').mockImplementation(async function (this: PDFImage) {
+    await originalEmbed.call(this);
+    completedEmbeds++;
+  });
+
+  vi.mocked(renderCardFaceForPdf).mockImplementation(async () => {
+    embedsBeforeRender.push(completedEmbeds);
+    return { kind: 'png', data: png };
+  });
+
+  await generateCardPdf(cards);
+
+  expect(embedsBeforeRender).toEqual([0, 1, 2, 3]);
+});
+
+test('stops before rendering the next face when cancelled while embedding', async () => {
+  const controller = new AbortController();
+  const originalEmbed = PDFImage.prototype.embed;
+  vi.spyOn(PDFImage.prototype, 'embed').mockImplementation(async function (this: PDFImage) {
+    await originalEmbed.call(this);
+    controller.abort();
+  });
+
+  const save = vi.spyOn(PDFDocument.prototype, 'save');
+
+  await expect(
+    generateCardPdf(cards, defaultTemplatePreset.templates, defaultPrintSettings, controller.signal),
+  ).rejects.toMatchObject({ name: 'AbortError' });
+  expect(renderCardFaceForPdf).toHaveBeenCalledTimes(1);
+  expect(save).not.toHaveBeenCalled();
+});
+
+test('discards a face when cancellation occurs while it is being prepared', async () => {
+  const controller = new AbortController();
+  let finish: (() => void) | undefined;
+  vi.mocked(renderCardFaceForPdf).mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ kind: 'png', data: png });
+      }),
+  );
+
+  const save = vi.spyOn(PDFDocument.prototype, 'save');
+  const result = generateCardPdf(cards, defaultTemplatePreset.templates, defaultPrintSettings, controller.signal);
+
+  while (!finish) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  controller.abort();
+  finish();
+
+  await expect(result).rejects.toMatchObject({ name: 'AbortError' });
+  expect(renderCardFaceForPdf).toHaveBeenCalledTimes(1);
+  expect(save).not.toHaveBeenCalled();
 });
 
 test.each([0, 6])('draws extended light cutting lines with a %i mm gap', async (gap) => {
@@ -90,36 +148,36 @@ test('does not start rendering when already aborted', async () => {
     generateCardPdf(cards, defaultTemplatePreset.templates, defaultPrintSettings, controller.signal),
   ).rejects.toMatchObject({ name: 'AbortError' });
   expect(create).not.toHaveBeenCalled();
-  expect(renderCardFace).not.toHaveBeenCalled();
+  expect(renderCardFaceForPdf).not.toHaveBeenCalled();
 });
 
 test.each([1, 2, 3])('stops after rendering face %i when cancelled and never saves a partial PDF', async (cancelAt) => {
   const controller = new AbortController();
   const save = vi.spyOn(PDFDocument.prototype, 'save');
-  vi.mocked(renderCardFace).mockImplementation(async () => {
-    if (vi.mocked(renderCardFace).mock.calls.length === cancelAt) controller.abort();
-    return png;
+  vi.mocked(renderCardFaceForPdf).mockImplementation(async () => {
+    if (vi.mocked(renderCardFaceForPdf).mock.calls.length === cancelAt) controller.abort();
+    return { kind: 'png', data: png };
   });
   await expect(
     generateCardPdf(cards, defaultTemplatePreset.templates, defaultPrintSettings, controller.signal),
   ).rejects.toMatchObject({ name: 'AbortError' });
-  expect(renderCardFace).toHaveBeenCalledTimes(cancelAt);
+  expect(renderCardFaceForPdf).toHaveBeenCalledTimes(cancelAt);
   expect(save).not.toHaveBeenCalled();
 });
 
 test('processes a queued cancellation before starting the next card on the same sheet', async () => {
   const controller = new AbortController();
   const save = vi.spyOn(PDFDocument.prototype, 'save');
-  vi.mocked(renderCardFace).mockImplementation(async () => {
-    if (vi.mocked(renderCardFace).mock.calls.length === 2) {
+  vi.mocked(renderCardFaceForPdf).mockImplementation(async () => {
+    if (vi.mocked(renderCardFaceForPdf).mock.calls.length === 2) {
       setTimeout(() => controller.abort(), 0);
     }
-    return png;
+    return { kind: 'png', data: png };
   });
   await expect(
     generateCardPdf(cards, defaultTemplatePreset.templates, defaultPrintSettings, controller.signal),
   ).rejects.toMatchObject({ name: 'AbortError' });
-  expect(renderCardFace).toHaveBeenCalledTimes(2);
+  expect(renderCardFaceForPdf).toHaveBeenCalledTimes(2);
   expect(save).not.toHaveBeenCalled();
 });
 
@@ -130,9 +188,9 @@ test.each([
 ])('attaches card and face context to a rendering failure at face $failAt', async ({ failAt, position, face }) => {
   const failure = new Error('Image decoding failed');
   const save = vi.spyOn(PDFDocument.prototype, 'save');
-  vi.mocked(renderCardFace).mockImplementation(async () => {
-    if (vi.mocked(renderCardFace).mock.calls.length === failAt) throw failure;
-    return png;
+  vi.mocked(renderCardFaceForPdf).mockImplementation(async () => {
+    if (vi.mocked(renderCardFaceForPdf).mock.calls.length === failAt) throw failure;
+    return { kind: 'png', data: png };
   });
   await expect(generateCardPdf(cards)).rejects.toMatchObject({
     name: 'CardExportError',

@@ -1,4 +1,17 @@
-import { Duplex, PDFDocument, PrintScaling, rgb, type PDFPage } from 'pdf-lib';
+import {
+  Duplex,
+  PDFDocument,
+  PrintScaling,
+  drawObject,
+  popGraphicsState,
+  pushGraphicsState,
+  rgb,
+  scale,
+  translate,
+  type PDFImage,
+  type PDFPage,
+  type PDFRef,
+} from 'pdf-lib';
 import {
   cardPosition,
   createPrintLayout,
@@ -8,7 +21,7 @@ import {
   type PrintSettings,
   type PrintableCard,
 } from './layout';
-import { renderCardFace } from './template';
+import { renderCardFaceForPdf } from './template';
 import type { CardTemplates } from './svg-templates';
 import { defaultTemplatePreset } from './template-presets';
 import { CardExportError } from './card-export-error';
@@ -48,15 +61,50 @@ async function embedCardFace(
 ) {
   try {
     signal?.throwIfAborted();
-    const png = await renderCardFace(item, templates[face], cardSize);
+    const faceData = await renderCardFaceForPdf(item, templates[face], cardSize);
     signal?.throwIfAborted();
-    const image = await document.embedPng(png);
+
+    if (faceData.kind === 'rgb') {
+      const image = document.context.stream(faceData.data, {
+        Type: 'XObject',
+        Subtype: 'Image',
+        Width: faceData.width,
+        Height: faceData.height,
+        ColorSpace: 'DeviceRGB',
+        BitsPerComponent: 8,
+        Filter: 'FlateDecode',
+      });
+
+      return { kind: 'rgb' as const, ref: document.context.register(image) };
+    }
+
+    const image = await document.embedPng(faceData.data);
     signal?.throwIfAborted();
-    return image;
+    // Embed immediately so pdf-lib can release the uncompressed image data.
+    await image.embed();
+    signal?.throwIfAborted();
+
+    return { kind: 'png' as const, image };
   } catch (error) {
     signal?.throwIfAborted();
     throw new CardExportError(item, position, face, error);
   }
+}
+
+function drawCardFace(
+  page: PDFPage,
+  face: { readonly kind: 'png'; readonly image: PDFImage } | { readonly kind: 'rgb'; readonly ref: PDFRef },
+  x: number,
+  y: number,
+  size: number,
+) {
+  if (face.kind === 'png') {
+    page.drawImage(face.image, { x, y, width: size, height: size });
+    return;
+  }
+
+  const name = page.node.newXObject('Image', face.ref);
+  page.pushOperators(pushGraphicsState(), translate(x, y), scale(size, size), drawObject(name), popGraphicsState());
 }
 
 export async function generateCardPdf(
@@ -92,6 +140,9 @@ export async function generateCardPdf(
       signal?.throwIfAborted();
       const informationPosition = cardPosition(slot, 'information', printLayout, settings.duplexMode);
       const qrPosition = cardPosition(slot, 'qr', printLayout, settings.duplexMode);
+      const informationY = pt(printLayout.paperHeight - informationPosition.y - printLayout.cardSize);
+      const qrY = pt(printLayout.paperHeight - qrPosition.y - printLayout.cardSize);
+      const size = pt(printLayout.cardSize);
       const image = await embedCardFace(
         document,
         item,
@@ -101,12 +152,8 @@ export async function generateCardPdf(
         printLayout.cardSize,
         signal,
       );
-      front.drawImage(image, {
-        x: pt(informationPosition.x),
-        y: pt(printLayout.paperHeight - informationPosition.y - printLayout.cardSize),
-        width: pt(printLayout.cardSize),
-        height: pt(printLayout.cardSize),
-      });
+      drawCardFace(front, image, pt(informationPosition.x), informationY, size);
+
       const qrImage = await embedCardFace(
         document,
         item,
@@ -116,12 +163,8 @@ export async function generateCardPdf(
         printLayout.cardSize,
         signal,
       );
-      back.drawImage(qrImage, {
-        x: pt(qrPosition.x),
-        y: pt(printLayout.paperHeight - qrPosition.y - printLayout.cardSize),
-        width: pt(printLayout.cardSize),
-        height: pt(printLayout.cardSize),
-      });
+      drawCardFace(back, qrImage, pt(qrPosition.x), qrY, size);
+
       // Process user input between cards so a changed configuration can cancel the export.
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       signal?.throwIfAborted();
