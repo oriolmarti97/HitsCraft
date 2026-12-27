@@ -134,11 +134,30 @@ test.each(templatePresets)('renders both faces of the $id preset', (preset) => {
     'image/svg+xml',
   );
   const text = information.documentElement.textContent;
-  for (const value of [item.card.author, item.card.year, item.card.song, item.gameName]) {
+  for (const value of [
+    item.card.author,
+    item.card.year,
+    item.card.song,
+    item.gameName,
+    item.collection.name,
+    item.card.number,
+  ]) {
     expect(text).toContain(value);
   }
+  const collection = [...information.querySelectorAll('text')].find(
+    (element) => element.textContent === item.collection.name,
+  );
+  const number = [...information.querySelectorAll('text')].find((element) => element.textContent === item.card.number);
+  const game = [...information.querySelectorAll('text')].find((element) => element.textContent === item.gameName);
+  expect(collection?.getAttribute('text-anchor')).toBe('end');
+  expect(number?.getAttribute('text-anchor')).toBe('end');
+  expect(Number(collection?.getAttribute('y'))).toBeLessThan(Number(number?.getAttribute('y')));
+  expect(Number(game?.getAttribute('font-size'))).toBeGreaterThan(Number(collection?.getAttribute('font-size')));
   const qr = new DOMParser().parseFromString(buildCardSvg(preset.templates.qr, item), 'image/svg+xml');
   expect(qr.querySelector('path[fill="#000000"]')).not.toBeNull();
+  const qrGame = [...qr.querySelectorAll('text')].find((element) => element.textContent === item.gameName);
+  expect(qrGame?.getAttribute('font-size')).toBe(game?.getAttribute('font-size'));
+  expect(qrGame?.getAttribute('font-weight')).toBe(game?.getAttribute('font-weight'));
 });
 
 test.each(templatePresets)('uses per-card colors on the $id information face', (preset) => {
