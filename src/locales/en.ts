@@ -135,6 +135,7 @@ export const messages = {
   },
   duplicates: {
     detect: 'Detect duplicates',
+    deselect: 'Remove duplicates',
     label: 'Duplicate',
     title: 'Duplicate report',
     pagination: 'Duplicate pages',

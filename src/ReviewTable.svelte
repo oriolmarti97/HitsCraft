@@ -169,12 +169,32 @@
 
 {#if showDuplicates}
   <section class="duplicate-report" aria-labelledby="duplicate-title">
-    <h3 id="duplicate-title">{messages.duplicates.title}</h3>
-    <p role="status">
-      {duplicates.length > 0
-        ? messages.duplicates.found(duplicates.length)
-        : messages.duplicates.none}
-    </p>
+    <div class="duplicate-header">
+      <div>
+        <h3 id="duplicate-title">{messages.duplicates.title}</h3>
+        <p role="status">
+          {duplicates.length > 0
+            ? messages.duplicates.found(duplicates.length)
+            : messages.duplicates.none}
+        </p>
+      </div>
+      {#if duplicates.length > 0}
+        <button
+          type="button"
+          class="detect-button"
+          onclick={() => {
+            const sources = new Set(
+              duplicates.flatMap((group) =>
+                group.rows.slice(1).map((row) => row.source),
+              ),
+            );
+            for (const source of sources) onInclude(source, false);
+          }}
+        >
+          {messages.duplicates.deselect}
+        </button>
+      {/if}
+    </div>
     {#if reviewedGroups.length > 0}
       {@const group = reviewedGroups[duplicatePage - 1]}
       <Pagination
@@ -350,6 +370,15 @@
     border-radius: var(--radius, 0.375rem);
     background: var(--surface);
     overflow-wrap: anywhere;
+  }
+
+  .duplicate-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
   }
 
   h3 {

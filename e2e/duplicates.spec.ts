@@ -92,6 +92,15 @@ test('reports duplicates only among included review rows and keeps user choices'
   await expect(report).toHaveCount(0);
   await page.getByRole('button', { name: 'Detect duplicates' }).click();
   await expect(report.getByRole('status')).toHaveText('3 duplicate groups found among included cards.');
+  await report.getByRole('button', { name: 'Remove duplicates' }).click();
+  for (const number of ['001', '005']) {
+    await expect(review.getByRole('checkbox', { name: `Include card ${number}` })).toBeChecked();
+  }
+  for (const number of ['002', '003', '006']) {
+    await expect(review.getByRole('checkbox', { name: `Include card ${number}` })).not.toBeChecked();
+    await review.getByRole('checkbox', { name: `Include card ${number}` }).check();
+  }
+  await expect(report.getByRole('status')).toHaveText('3 duplicate groups found among included cards.');
   const pages = report.getByRole('navigation', { name: 'Duplicate pages' });
   await expect(report.getByText('Match by Spotify ID:')).toBeVisible();
   await expect(report.getByText('sameID', { exact: true })).toBeVisible();
@@ -116,6 +125,16 @@ test('reports duplicates only among included review rows and keeps user choices'
   await page.getByRole('button', { name: 'Detect duplicates' }).click();
   await expect(report.getByText('otherID', { exact: true })).toBeVisible();
   await expect(report.getByText('sameID', { exact: true })).toHaveCount(0);
+  await report.getByRole('button', { name: 'Remove duplicates' }).click();
+  for (const number of ['001', '005']) {
+    await expect(review.getByRole('checkbox', { name: `Include card ${number}` })).toBeChecked();
+  }
+  for (const number of ['002', '003', '006']) {
+    await expect(review.getByRole('checkbox', { name: `Include card ${number}` })).not.toBeChecked();
+  }
+  await expect(report.getByRole('status')).toHaveText('No duplicates found among included cards.');
+  await review.getByRole('checkbox', { name: 'Include card 003' }).check();
+  await expect(report.getByRole('status')).toHaveText('1 duplicate group found among included cards.');
 });
 
 test('reviews song title matches and synchronizes inclusion', async ({ page }) => {
