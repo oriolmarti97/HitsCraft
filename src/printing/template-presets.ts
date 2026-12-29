@@ -27,8 +27,8 @@ export const templatePresets: readonly [TemplatePreset, ...TemplatePreset[]] = [
 ${cardTextStyle}
   <defs>
     <linearGradient id="information-background" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="hsl({{= (year * 17 + cardNumber % 31) % 360}}, 44%, 18%)" />
-      <stop offset="1" stop-color="hsl({{= (year * 17 + cardNumber % 31 + 18) % 360}}, 44%, 20%)" />
+      <stop offset="0" stop-color="hsl({{= (year * 17 + cardNumber % 31 / 4) % 360}}, 44%, 18%)" />
+      <stop offset="1" stop-color="hsl({{= (year * 17 + cardNumber % 31 / 4 + 18) % 360}}, 44%, 20%)" />
     </linearGradient>
   </defs>
   <rect width="60" height="60" fill="url(#information-background)" />

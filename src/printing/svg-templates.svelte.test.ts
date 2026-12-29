@@ -161,10 +161,12 @@ test.each(templatePresets)('renders both faces of the $id preset', (preset) => {
 });
 
 test.each(templatePresets)('uses per-card colors on the $id information face', (preset) => {
+  const formula =
+    preset.id === 'plum-teal' ? '(year * 17 + cardNumber % 31 / 4) % 360' : '(year * 17 + cardNumber % 31) % 360';
   for (const card of [item.card, { ...item.card, year: '1999' }, { ...item.card, number: '00002' }]) {
     const svg = buildCardSvg(preset.templates.information, { ...item, card });
     expect(svg).toContain(
-      `hsl(${evaluateFormula('(year * 17 + cardNumber % 31) % 360', { year: Number(card.year), cardNumber: Number(card.number) })}, 44%, 18%)`,
+      `hsl(${evaluateFormula(formula, { year: Number(card.year), cardNumber: Number(card.number) })}, 44%, 18%)`,
     );
   }
   expect(
@@ -173,6 +175,25 @@ test.each(templatePresets)('uses per-card colors on the $id information face', (
       card: { ...item.card, year: '1999' },
     }),
   ).toBe(buildCardSvg(preset.templates.qr, item));
+});
+
+test('keeps consecutive years in separate hue ranges in the default template', () => {
+  const hues = (year: string) =>
+    new Set(
+      Array.from({ length: 31 }, (_, number) => {
+        const svg = buildCardSvg(defaultTemplatePreset.templates.information, {
+          ...item,
+          card: { ...item.card, year, number: String(number) },
+        });
+        const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
+        return document.querySelector('linearGradient stop')?.getAttribute('stop-color');
+      }),
+    );
+
+  const firstYear = hues('2000');
+  const nextYear = hues('2001');
+  expect(firstYear.size).toBe(31);
+  expect([...firstYear].some((hue) => nextYear.has(hue))).toBe(false);
 });
 
 test.each([
