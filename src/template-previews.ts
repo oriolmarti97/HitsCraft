@@ -1,8 +1,9 @@
-import QRCode from 'qrcode';
 import { defaultPrintSettings, hitsterCardUrl, QrUrlError, type PrintableCard } from './printing/layout';
 import {
   buildCardSvg,
+  createCardQr,
   hasSafeGameNamePositions,
+  qrByteCapacity,
   usesTemplatePlaceholder,
   validateGameNameXml,
   validateTemplate,
@@ -95,10 +96,10 @@ export function validateQrCapacity(
     // Every URL is ASCII after encoding. A version 40 QR at level M can
     // always hold 2331 bytes in byte mode; longer URLs may fit using mixed
     // modes, so let the same encoder used for rendering decide those cases.
-    if (url.length <= 2331) return [];
+    if (url.length <= qrByteCapacity) return [];
 
     try {
-      QRCode.create(url, { errorCorrectionLevel: 'M' });
+      createCardQr(url);
       return [];
     } catch {
       return faces.map((face) => ({

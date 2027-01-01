@@ -109,6 +109,12 @@ describe('print layout', () => {
 });
 
 describe('hitsterCardUrl', () => {
+  it('keeps Unicode and already escaped values in their original path segments', () => {
+    const url = new URL(hitsterCardUrl('國/à', '000%2f🪩', ' ç/á '));
+    expect(url.pathname.split('/').map(decodeURIComponent)).toEqual(['', 'ç/á', '國/à', '000%2f🪩']);
+    expect(() => hitsterCardUrl('set', '\ud800')).toThrow('invalidIdentifiers');
+  });
+
   it('uses the collection SKU and preserves leading zeroes in the card number', () => {
     expect(hitsterCardUrl('aaaa0008', '00334')).toBe('https://www.hitstergame.com/es/aaaa0008/00334');
     expect(hitsterCardUrl('set/a', '00?1')).toBe('https://www.hitstergame.com/es/set%2Fa/00%3F1');

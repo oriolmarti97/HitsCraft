@@ -1,6 +1,13 @@
 import QRCode from 'qrcode';
 import { evaluateFormula } from './formula';
-import { cardRasterSize, defaultQrColor, defaultPrintSettings, hitsterCardUrl, type PrintableCard } from './layout';
+import {
+  cardRasterSize,
+  defaultQrColor,
+  defaultPrintSettings,
+  hitsterCardUrl,
+  QrUrlError,
+  type PrintableCard,
+} from './layout';
 
 export interface CardTemplates {
   readonly information: string;
@@ -23,15 +30,27 @@ function escapeXml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 }
 
+// Version 40 at level M can hold 2331 bytes, or at most 5596 digits.
+// Bound the encoder's segment graph even for extremely long mixed-mode URLs.
+export const qrByteCapacity = 2331;
+
+export function createCardQr(url: string): QRCode.QRCode {
+  if (url.length > 5596) throw new QrUrlError('qrCapacityExceeded');
+  try {
+    return QRCode.create(url, { errorCorrectionLevel: 'M' });
+  } catch (error) {
+    if (url.length > qrByteCapacity) throw new QrUrlError('qrCapacityExceeded');
+    throw error;
+  }
+}
+
 function qrMarkup(item: PrintableCard): string {
   const color = item.qrColor ?? defaultQrColor;
   if (!/^#[\da-f]{6}$/i.test(color)) throw new Error('Invalid QR color');
 
   const background = `#${(0xffffff ^ parseInt(color.slice(1), 16)).toString(16).padStart(6, '0')}`;
 
-  const { modules } = QRCode.create(hitsterCardUrl(item.collection.sku, item.card.number, item.qrLocale), {
-    errorCorrectionLevel: 'M',
-  });
+  const { modules } = createCardQr(hitsterCardUrl(item.collection.sku, item.card.number, item.qrLocale));
   const size = modules.size;
   const segments: string[] = [];
 

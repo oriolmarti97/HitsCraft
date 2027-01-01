@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest';
 import QRCode from 'qrcode';
 import {
   createCardTemplateValidation,
+  previewTemplate,
   validateCardIdentifiers,
   validateQrCapacity,
   templateErrorMessage,
@@ -239,4 +240,19 @@ test('preserves the specific template error in a contextual generation failure',
   expect(
     templateErrorMessage(new CardExportError(secondCard(), 2, 'information', new SvgTemplateError('invalidFormula'))),
   ).toContain('Invalid formula');
+});
+
+test('rejects oversized URLs before building a QR encoding graph', () => {
+  const item = { ...secondCard(), card: { ...secondCard().card, number: '1a'.repeat(3000) } };
+  const createQr = vi.spyOn(QRCode, 'create');
+  try {
+    expect(validateQrCapacity(defaultTemplatePreset.templates, [item], 'es')[0]?.error).toContain('too long');
+    expect(previewTemplate(defaultTemplatePreset.templates.qr, item)).toEqual({
+      ok: false,
+      error: expect.stringContaining('too long'),
+    });
+    expect(createQr).not.toHaveBeenCalled();
+  } finally {
+    createQr.mockRestore();
+  }
 });

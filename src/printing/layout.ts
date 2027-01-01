@@ -95,7 +95,9 @@ export function cardPosition(index: number, face: 'information' | 'qr', layout: 
 export const defaultQrLocale = 'es';
 
 export class QrUrlError extends Error {
-  constructor(readonly code: 'missingSku' | 'missingCardNumber' | 'invalidQrLocale' | 'invalidIdentifiers') {
+  constructor(
+    readonly code: 'missingSku' | 'missingCardNumber' | 'invalidQrLocale' | 'invalidIdentifiers' | 'qrCapacityExceeded',
+  ) {
     super(code);
     this.name = 'QrUrlError';
   }
