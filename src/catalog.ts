@@ -19,9 +19,12 @@ export interface Catalog {
 }
 
 export class CatalogFormatError extends Error {
-  constructor(readonly field: string | null) {
+  readonly field: string | null;
+
+  constructor(field: string | null) {
     super(field === null ? 'Invalid JSON' : `Invalid or missing field: ${field}`);
     this.name = 'CatalogFormatError';
+    this.field = field;
   }
 }
 

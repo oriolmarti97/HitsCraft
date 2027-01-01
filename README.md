@@ -45,6 +45,8 @@ npm run test:e2e
 
 To exercise the same production workflows on additional browser engines, run `npx playwright install firefox webkit` and `npm run test:e2e -- --browser=all`. The PDF test uses jsQR only in the test runner to check the URL in the downloaded file.
 
+Run `npm run benchmark` for the local Chromium benchmark. It builds the app and logs JSON samples for synthetic catalogs through 10,000 cards. Allow several minutes and close other heavy applications.
+
 See [TODO.md](TODO.md) for contribution ideas and [AGENTS.md](AGENTS.md) for project conventions. The application also includes help for the import format and template editing.
 
 ## License
