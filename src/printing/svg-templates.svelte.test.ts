@@ -332,3 +332,9 @@ test('supports local gradients and user-defined geometry', () => {
   </svg>`;
   expect(buildCardSvg(source, item)).toContain('url(#paint)');
 });
+
+test('rejects deep malformed formulas as template errors', () => {
+  const expression = '('.repeat(20_000) + 'year';
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><text>{{= ${expression}}}</text></svg>`;
+  expect(() => validateTemplate(source, item)).toThrow(new SvgTemplateError('invalidFormula'));
+});
