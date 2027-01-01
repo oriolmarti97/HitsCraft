@@ -48,7 +48,7 @@ function qrMarkup(item: PrintableCard): string {
     }
   }
 
-  return `<svg viewBox="0 0 ${size} ${size}" width="1" height="1"><rect width="${size}" height="${size}" fill="${background}" /><path fill="${color}" d="${segments.join('')}" /></svg>`;
+  return `<svg xmlns="${svgNamespace}" viewBox="0 0 ${size} ${size}" width="1" height="1"><rect width="${size}" height="${size}" fill="${background}" /><path fill="${color}" d="${segments.join('')}" /></svg>`;
 }
 
 function validateSvg(source: string): SVGSVGElement {
@@ -157,7 +157,8 @@ function evaluateCardFormula(formula: string, item: PrintableCard): number {
 }
 
 export function buildCardSvg(template: string, item: PrintableCard, cardSize = defaultPrintSettings.cardSize): string {
-  const source = substituteTemplate(template, item, () => qrMarkup(item));
+  let qr: string | undefined;
+  const source = substituteTemplate(template, item, () => (qr ??= qrMarkup(item)));
 
   const root = validateSvg(source);
   root.setAttribute('width', String(cardRasterSize(cardSize)));

@@ -221,7 +221,9 @@ test('changing the game name does not reparse every card', async ({ page }) => {
     return decodeURIComponent(source.slice(source.indexOf(',') + 1));
   };
   const qrCode = (source: string) =>
-    source.match(/<svg viewBox="0 0 \d+ \d+" width="1" height="1">[\s\S]*?<\/svg>/)?.[0];
+    source.match(
+      /<svg (?:xmlns="http:\/\/www\.w3\.org\/2000\/svg" )?viewBox="0 0 \d+ \d+" width="1" height="1">[\s\S]*?<\/svg>/,
+    )?.[0];
   const originalQrCode = qrCode(await qrSource());
   expect(originalQrCode).toBeDefined();
   const parseCount = () =>
