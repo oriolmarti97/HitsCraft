@@ -256,3 +256,33 @@ test('rejects oversized URLs before building a QR encoding graph', () => {
     createQr.mockRestore();
   }
 });
+
+test.each([
+  '<text>{{song}}</text><text>{{gameName}}</text>',
+  '<text data-content="{{song}} · {{year}}">{{gameName}}</text>',
+  '<text>{{song}}></text><!--{{gameName}}-->',
+  '<text><![CDATA[{{song}}]]></text><text>{{gameName}}</text>',
+  '<text>&#57344;</text><!--{{song}}--><text>{{gameName}}</text>',
+  '<g xmlns="{{song}}"><text>{{gameName}}</text></g>',
+  '<{{song}}/><text>{{gameName}}</text>',
+  '<text>{{= 1 / (1 / year)}}</text><text>{{gameName}}</text>',
+])('prepared and direct validation agree for different cards in %s', (body) => {
+  const template = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1">${body}</svg>`;
+  const items = ['rect', '', '🐀', '--', ']]', 'a & b', '\ue000', '\u0001', '\ud800'].map((song, i) => ({
+    ...secondCard(),
+    card: { ...secondCard().card, song, year: String(i) },
+  }));
+  const prepared = prepare(template, items, 'information');
+  for (const gameName of ['Game', '--', '\u0001']) {
+    const expected = items.map((item) => {
+      try {
+        validateTemplate(template, { ...item, gameName });
+        return undefined;
+      } catch (error) {
+        return templateErrorMessage(error);
+      }
+    });
+    const issues = [...prepared.immediate(gameName), ...prepared.dependentChunk(gameName, 0, items.length)];
+    expect(items.map((_, i) => issues.find((issue) => issue.position === i + 1)?.error)).toEqual(expected);
+  }
+});

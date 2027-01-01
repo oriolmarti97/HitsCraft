@@ -26,6 +26,9 @@ export class SvgTemplateError extends Error {
 }
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
+const marker = '\ue000';
+const placeholders = /{{([^{}]+)}}/g;
+
 function escapeXml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 }
@@ -106,53 +109,74 @@ export function validateTemplate(template: string, item: PrintableCard): void {
 }
 
 export function usesTemplatePlaceholder(template: string, name: string): boolean {
-  return [...template.matchAll(/{{\s*([^{}]+?)\s*}}/g)].some((match) => match[1]?.trim() === name);
+  for (const match of template.matchAll(placeholders)) {
+    if (match[1].trim() === name) return true;
+  }
+  return false;
+}
+
+// Prove once that data substitutions cannot change the XML structure. The
+// marker must not occur literally or be synthesised by a character reference.
+export function hasOnlyDataPlaceholders(template: string): boolean {
+  if (template.includes(marker) || template.includes('&#')) return false;
+  let expected = 0;
+  const source = template.replace(placeholders, (_, content: string) => {
+    if (content.trim() === 'qr') return '<svg />';
+    expected++;
+    return marker;
+  });
+
+  let root: SVGSVGElement;
+  try {
+    root = validateSvg(source);
+  } catch {
+    return false;
+  }
+
+  return countDataMarkers(root) === expected;
+}
+
+function countDataMarkers(root: SVGSVGElement): number {
+  let found = 0;
+  const walker = root.ownerDocument.createTreeWalker(root);
+  do {
+    const node = walker.currentNode;
+    // Adjacent text can form forbidden XML sequences such as "]]>".
+    if (node.nodeType === Node.TEXT_NODE && node.nodeValue === marker) found++;
+    if (node instanceof Element) {
+      for (const attr of node.attributes) {
+        if (attr.namespaceURI || (node === root && attr.name === 'viewBox')) continue;
+        if (attr.value.includes(marker)) found += attr.value.split(marker).length - 1;
+      }
+    }
+  } while (walker.nextNode());
+  return found;
+}
+
+export function validateDataSubstitutions(template: string, item: PrintableCard): void {
+  const source = substituteTemplate(template, { ...item, gameName: '' }, () => '<svg />');
+  // Let the browser handle exceptional XML characters and very large nodes
+  // (whose parser limits can vary by engine) just as in normal validation.
+  if (source.length > 100_000 || /[^\t\n\r -\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u.test(source))
+    validateSvg(source);
 }
 
 // Reusing validation is safe only when every occurrence is ordinary XML data.
 // Names, namespaces, comments, CDATA and the root viewBox require validation
 // with the actual value because it can change the document's validity.
 export function hasSafeGameNamePositions(template: string, item: PrintableCard): boolean {
-  const expected = [...template.matchAll(/{{\s*([^{}]+?)\s*}}/g)].filter(
-    (match) => match[1]?.trim() === 'gameName',
-  ).length;
+  const expected = [...template.matchAll(placeholders)].filter((match) => match[1]?.trim() === 'gameName').length;
   if (!expected) return true;
-  // Inspect decoded XML as well as the source: character references can
-  // otherwise create the marker in a different node and hide an unsafe use.
-  const emptyRoot = validateSvg(substituteTemplate(template, { ...item, gameName: '' }, () => '<svg />'));
-  const decodedValues: string[] = [];
-
-  const collect = (node: Node) => {
-    decodedValues.push(node.nodeName, node.nodeValue ?? '');
-    if (node instanceof Element) {
-      for (const attr of node.attributes) decodedValues.push(attr.name, attr.value);
-    }
-    for (const child of node.childNodes) collect(child);
-  };
-
-  collect(emptyRoot);
-
-  let marker = 'HitsCraftGameNameMarker';
-  const inputs = [template, ...Object.values(cardValues(item)), ...decodedValues];
-  while (inputs.some((value) => value.includes(marker))) marker += 'x';
-
+  // Raw data cannot introduce a numeric reference: escapeXml encodes '&'.
+  // A pre-existing marker or a reference in the template needs full validation.
+  if (
+    template.includes(marker) ||
+    template.includes('&#') ||
+    Object.values(cardValues(item)).some((value) => value.includes(marker))
+  )
+    return false;
   const root = validateSvg(substituteTemplate(template, { ...item, gameName: marker }, () => '<svg />'));
-  let found = 0;
-
-  const inspect = (node: Node) => {
-    // Isolated values cannot form forbidden XML sequences with adjacent data.
-    if (node.nodeType === Node.TEXT_NODE && node.nodeValue === marker) found++;
-    if (node instanceof Element) {
-      for (const attr of node.attributes) {
-        if (attr.namespaceURI || (node === root && attr.name === 'viewBox')) continue;
-        if (attr.value === marker) found++;
-      }
-    }
-    for (const child of node.childNodes) inspect(child);
-  };
-
-  inspect(root);
-  return found === expected;
+  return countDataMarkers(root) === expected;
 }
 
 export function validateGameNameXml(value: string): void {
@@ -187,7 +211,7 @@ export function buildCardSvg(template: string, item: PrintableCard, cardSize = d
 
 function substituteTemplate(template: string, item: PrintableCard, qr: () => string): string {
   const values = cardValues(item);
-  return template.replace(/{{\s*([^{}]+?)\s*}}/g, (_, content: string) => {
+  return template.replace(placeholders, (_, content: string) => {
     const field = content.trim();
     if (field.startsWith('=')) {
       return String(evaluateCardFormula(field.slice(1), item));

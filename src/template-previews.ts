@@ -2,9 +2,11 @@ import { defaultPrintSettings, hitsterCardUrl, QrUrlError, type PrintableCard } 
 import {
   buildCardSvg,
   createCardQr,
+  hasOnlyDataPlaceholders,
   hasSafeGameNamePositions,
   qrByteCapacity,
   usesTemplatePlaceholder,
+  validateDataSubstitutions,
   validateGameNameXml,
   validateTemplate,
   SvgTemplateError,
@@ -136,13 +138,15 @@ export function createCardTemplateValidation(
   face: keyof CardTemplates,
 ): TemplateValidationPreparation {
   const usesGameName = usesTemplatePlaceholder(template, 'gameName');
+  const dataOnly = hasOnlyDataPlaceholders(template);
   const prepared: PreparedCardValidation[] = [];
 
   const prepareCard = (item: PrintableCard): PreparedCardValidation => {
-    if (!usesGameName) {
+    if (dataOnly || !usesGameName) {
       try {
-        validateTemplate(template, item);
-        return { kind: 'fixed', error: null };
+        if (dataOnly) validateDataSubstitutions(template, item);
+        else validateTemplate(template, item);
+        return usesGameName ? { kind: 'safe' } : { kind: 'fixed', error: null };
       } catch (error) {
         return { kind: 'fixed', error: templateErrorMessage(error) };
       }
@@ -171,16 +175,19 @@ export function createCardTemplateValidation(
   const finish = (): PreparedTemplateValidation => {
     if (prepared.length !== cards.length) throw new Error('Template validation preparation is incomplete');
     const dependent = cards.flatMap((item, index) => (prepared[index]?.kind === 'dependent' ? [{ item, index }] : []));
+    const usesSafeName = prepared.some((entry) => entry.kind === 'safe');
+    const hasErrors = prepared.some((entry) => entry.kind === 'fixed' && entry.error !== null);
 
     const immediate = (gameName: string): readonly PreviewIssue[] => {
       let nameError: string | null = null;
-      if (prepared.some((entry) => entry.kind === 'safe')) {
+      if (usesSafeName) {
         try {
           validateGameNameXml(gameName);
         } catch (error) {
           nameError = templateErrorMessage(error);
         }
       }
+      if (!hasErrors && nameError === null) return [];
       return cards.flatMap((item, index) => {
         const entry = prepared[index];
         if (!entry) return [];
