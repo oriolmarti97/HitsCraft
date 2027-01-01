@@ -31,20 +31,28 @@
   const layout = $derived(
     createPrintLayout(settings.cardSize, settings.cardGap),
   );
-  const exportInput = $derived({
-    cards: cards.map((item) => ({
+  // Snapshot card metadata independently of template and settings edits.
+  const cardSnapshot = $derived(
+    cards.map((item) => ({
       ...item,
       card: { ...item.card },
       collection: { ...item.collection },
-      gameName: gameName.trim(),
-      qrLocale: qrLocale.trim(),
-      qrColor,
     })),
+  );
+  const exportInput = $derived({
+    cards: cardSnapshot,
+    gameName: gameName.trim(),
+    qrLocale: qrLocale.trim(),
+    qrColor,
+    templatesValid,
     templates: { ...templates },
     settings: { ...settings },
   });
   let generating = $state(false);
-  let error = $state('');
+  let failure = $state.raw<{
+    readonly input: typeof exportInput;
+    readonly message: string;
+  } | null>(null);
   let download = $state.raw<{
     readonly url: string;
     readonly input: typeof exportInput;
@@ -91,22 +99,26 @@
     )
       return;
     generating = true;
-    error = '';
+    failure = null;
     download = null;
     const input = exportInput;
     const controller = new AbortController();
     activeGeneration = { input, controller };
 
     try {
+      const { gameName, qrLocale, qrColor } = input;
       const bytes = await generateCardPdf(
-        input.cards,
+        input.cards.map((item) => ({ ...item, gameName, qrLocale, qrColor })),
         input.templates,
         input.settings,
         controller.signal,
       );
       if (disposed) return;
       if (controller.signal.aborted || input !== exportInput) {
-        error = messages.pdf.changedDuringGeneration;
+        failure = {
+          input: exportInput,
+          message: messages.pdf.changedDuringGeneration,
+        };
         return;
       }
       const blob = new Blob([bytes], { type: 'application/pdf' });
@@ -118,10 +130,13 @@
       link.click();
     } catch (problem) {
       if (!disposed) {
-        error =
-          controller.signal.aborted || input !== exportInput
-            ? messages.pdf.changedDuringGeneration
-            : templateErrorMessage(problem);
+        failure = {
+          input: exportInput,
+          message:
+            controller.signal.aborted || input !== exportInput
+              ? messages.pdf.changedDuringGeneration
+              : templateErrorMessage(problem),
+        };
       }
     } finally {
       activeGeneration = null;
@@ -164,7 +179,9 @@
       {messages.pdf.downloadAgain}
     </a>
   {/if}
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
+  {#if failure?.input === exportInput}<p class="error" role="alert">
+      {failure.message}
+    </p>{/if}
 </section>
 
 <style>

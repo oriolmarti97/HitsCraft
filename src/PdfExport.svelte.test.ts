@@ -175,6 +175,36 @@ test('does not publish a PDF after leaving the export screen during generation',
   expect(createUrl).not.toHaveBeenCalled();
 });
 
+test('discards a late successful result after validation is withdrawn', async () => {
+  let resolve: (bytes: Uint8Array<ArrayBuffer>) => void = () => {
+    throw new Error('Pending export is missing');
+  };
+  const pending = new Promise<Uint8Array<ArrayBuffer>>((finish) => {
+    resolve = finish;
+  });
+  vi.mocked(generateCardPdf).mockReturnValueOnce(pending);
+  const screen = await render(PdfExport, initialProps);
+  const button = screen.getByRole('button', { name: 'Download card PDF' });
+  await button.click();
+  await screen.rerender({ templatesValid: false });
+  resolve(new Uint8Array([1]));
+  await expect.element(button).toBeDisabled();
+  expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+  await expect.element(screen.getByRole('link')).not.toBeInTheDocument();
+  await screen.rerender({ templatesValid: true });
+  await expect.element(button).toBeEnabled();
+  await expect.element(screen.getByRole('link')).not.toBeInTheDocument();
+});
+
+test('clears obsolete rendering failures when the input changes', async () => {
+  vi.mocked(generateCardPdf).mockRejectedValueOnce(new Error('Rendering failed'));
+  const screen = await render(PdfExport, initialProps);
+  await screen.getByRole('button', { name: 'Download card PDF' }).click();
+  await expect.element(screen.getByRole('alert')).toBeVisible();
+  await screen.rerender({ gameName: 'Another game' });
+  await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+});
+
 test('clears the previous download if a later generation fails', async () => {
   const screen = await render(PdfExport, initialProps);
   const button = screen.getByRole('button', {

@@ -291,6 +291,12 @@
 
   async function showScreen(next: Screen) {
     error = '';
+    if (screen === 'export' && next !== 'export') {
+      exportCards = [];
+      informationResult = null;
+      qrResult = null;
+      dependentResult = null;
+    }
     screen = next;
     await tick();
     screenHeading?.focus();
