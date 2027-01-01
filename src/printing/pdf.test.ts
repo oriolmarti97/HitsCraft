@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { PDFDocument, PDFImage, PDFPage, rgb } from 'pdf-lib';
+import {
+  decodePDFRawStream,
+  Duplex,
+  PDFArray,
+  PDFDocument,
+  PDFImage,
+  PDFPage,
+  PDFRawStream,
+  PrintScaling,
+  rgb,
+} from 'pdf-lib';
 import { generateCardPdf } from './pdf';
 import { renderCardFaceForPdf } from './template';
 import {
@@ -41,6 +51,65 @@ test('creates a PDF when its signal is not aborted', async () => {
   expect(pdf.getPageCount()).toBe(2);
   expect(renderCardFaceForPdf).toHaveBeenCalledTimes(4);
 });
+
+test.each(['long-edge', 'short-edge'] as const)(
+  'prints aligned A4 sheets including the partial last sheet (%s)',
+  async (duplexMode) => {
+    const items = Array.from({ length: 13 }, (_, index) => cards[index % cards.length]);
+    const pdf = await PDFDocument.load(
+      await generateCardPdf(items, defaultTemplatePreset.templates, { ...defaultPrintSettings, duplexMode }),
+    );
+    const prefs = pdf.catalog.getViewerPreferences();
+    expect(prefs?.getPrintScaling()).toBe(PrintScaling.None);
+    expect(prefs?.getDuplex()).toBe(
+      duplexMode === 'long-edge' ? Duplex.DuplexFlipLongEdge : Duplex.DuplexFlipShortEdge,
+    );
+    expect(pdf.getPageCount()).toBe(4);
+    const mm = (points: number) => (points * 25.4) / 72;
+    for (const [index, page] of pdf.getPages().entries()) {
+      expect(mm(page.getWidth())).toBeCloseTo(210, 8);
+      expect(mm(page.getHeight())).toBeCloseTo(297, 8);
+      const contents = page.node.Contents();
+      if (!(contents instanceof PDFArray)) throw new Error('Missing PDF contents');
+      const stream = contents.lookup(0, PDFRawStream);
+      const operators = new TextDecoder().decode(decodePDFRawStream(stream).decode());
+      // pdf-lib's PNG path also emits identity matrices for zero rotation and skew.
+      const matrices = operators.split('\n').filter((line) => line.endsWith(' cm') && line !== '1 0 0 1 0 0 cm');
+      const translations = matrices
+        .filter((line) => line.startsWith('1 0 0 1 '))
+        .map((line) => line.split(' ').slice(4, 6));
+      expect(translations).toHaveLength(index < 2 ? 12 : 1);
+      const scales = matrices.filter((line) => line.endsWith(' 0 0 cm')).map((line) => line.split(' '));
+      expect(scales).toHaveLength(translations.length);
+      for (const [slot, [x, y]] of translations.entries()) {
+        const back = index % 2 === 1;
+        const column = slot % 3;
+        const row = Math.floor(slot / 3);
+        expect(mm(Number(x))).toBeCloseTo(15 + (back && duplexMode === 'long-edge' ? 2 - column : column) * 60, 8);
+        expect(mm(Number(y))).toBeCloseTo(28.5 + (back && duplexMode === 'short-edge' ? row : 3 - row) * 60, 8);
+        expect(mm(Number(scales[slot][0]))).toBeCloseTo(60, 8);
+        expect(mm(Number(scales[slot][3]))).toBeCloseTo(60, 8);
+      }
+      expect(operators.match(/^S$/gm)).toHaveLength(index < 2 ? 9 : 4);
+      if (index < 2) {
+        const cuts = operators
+          .split('\n')
+          .filter((line) => line.endsWith(' l'))
+          .map((line) =>
+            line
+              .split(' ')
+              .slice(0, 2)
+              .map((value) => mm(Number(value))),
+          );
+        const vertical = cuts.filter(([, y]) => Math.abs(y - 297) < 1e-8).map(([x]) => x);
+        const horizontal = cuts.filter(([x]) => Math.abs(x - 210) < 1e-8).map(([, y]) => y);
+        const at = (value: number) => expect.closeTo(value, 8);
+        expect(vertical.sort((a, b) => a - b)).toEqual([15, 75, 135, 195].map(at));
+        expect(horizontal.sort((a, b) => a - b)).toEqual([28.5, 88.5, 148.5, 208.5, 268.5].map(at));
+      }
+    }
+  },
+);
 
 test('embeds each face before rendering the next one', async () => {
   const originalEmbed = PDFImage.prototype.embed;
@@ -118,10 +187,15 @@ test.each([0, 6])('draws extended light cutting lines with a %i mm gap', async (
     cardGap: gap,
   });
 
+  const expectedLines = gap === 0 ? 5 : 6;
   expect([...operations.values()]).toEqual([
-    ['image', 'image', ...Array(8).fill('border')],
-    ['image', 'image', ...Array(8).fill('border')],
+    ['image', 'image', ...Array(expectedLines).fill('border')],
+    ['image', 'image', ...Array(expectedLines).fill('border')],
   ]);
+  for (const page of operations.keys()) {
+    const strokes = lines.mock.calls.filter((_, i) => lines.mock.contexts[i] === page);
+    expect(new Set(strokes.map(([line]) => JSON.stringify(line.start))).size).toBe(expectedLines);
+  }
   const layout = createPrintLayout(60, gap);
   expect(layout).not.toBeNull();
   if (!layout) throw new Error('Invalid test layout');

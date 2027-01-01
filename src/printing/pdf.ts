@@ -26,27 +26,44 @@ import type { CardTemplates } from './svg-templates';
 import { defaultTemplatePreset } from './template-presets';
 import { CardExportError } from './card-export-error';
 
-function drawCutBorder(page: PDFPage, { x, y }: { x: number; y: number }, printLayout: PrintLayout) {
-  const left = x;
-  const right = x + printLayout.cardSize;
-  const top = printLayout.paperHeight - y;
-  const bottom = top - printLayout.cardSize;
+function drawCutBorders(
+  page: PDFPage,
+  face: keyof CardTemplates,
+  count: number,
+  layout: PrintLayout,
+  mode: PrintSettings['duplexMode'],
+) {
+  const { columns, cardGap, cardSize, paperHeight, paperWidth } = layout;
   const style = { thickness: 0.3, color: rgb(0.8, 0.8, 0.8) };
 
-  for (const edge of [top, bottom]) {
-    page.drawLine({
-      start: { x: 0, y: pt(edge) },
-      end: { x: pt(printLayout.paperWidth), y: pt(edge) },
-      ...style,
-    });
+  // Each cut spans the sheet. Use only occupied rows and columns, skipping
+  // shared edges on gapless grids in the physical direction of each face.
+  for (let slot = 0; slot < count; slot += columns) {
+    const top = paperHeight - cardPosition(slot, face, layout, mode).y;
+    const bottom = top - cardSize;
+    const shared = face === 'qr' && mode === 'short-edge' ? bottom : top;
+    for (const edge of [top, bottom]) {
+      if (slot > 0 && !cardGap && edge === shared) continue;
+      page.drawLine({
+        start: { x: 0, y: pt(edge) },
+        end: { x: pt(paperWidth), y: pt(edge) },
+        ...style,
+      });
+    }
   }
 
-  for (const edge of [left, right]) {
-    page.drawLine({
-      start: { x: pt(edge), y: 0 },
-      end: { x: pt(edge), y: pt(printLayout.paperHeight) },
-      ...style,
-    });
+  for (let slot = 0; slot < Math.min(columns, count); slot++) {
+    const left = cardPosition(slot, face, layout, mode).x;
+    const right = left + cardSize;
+    const shared = face === 'qr' && mode === 'long-edge' ? right : left;
+    for (const edge of [left, right]) {
+      if (slot > 0 && !cardGap && edge === shared) continue;
+      page.drawLine({
+        start: { x: pt(edge), y: 0 },
+        end: { x: pt(edge), y: pt(paperHeight) },
+        ...style,
+      });
+    }
   }
 }
 
@@ -170,13 +187,9 @@ export async function generateCardPdf(
       signal?.throwIfAborted();
     }
 
-    for (let slot = 0; slot < Math.min(cardsPerSheet, cards.length - start); slot++) {
-      const mode = settings.duplexMode;
-      const info = cardPosition(slot, 'information', printLayout, mode);
-      const qr = cardPosition(slot, 'qr', printLayout, mode);
-      drawCutBorder(front, info, printLayout);
-      drawCutBorder(back, qr, printLayout);
-    }
+    const count = Math.min(cardsPerSheet, cards.length - start);
+    drawCutBorders(front, 'information', count, printLayout, settings.duplexMode);
+    drawCutBorders(back, 'qr', count, printLayout, settings.duplexMode);
   }
 
   signal?.throwIfAborted();
