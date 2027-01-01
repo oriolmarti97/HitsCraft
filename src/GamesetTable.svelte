@@ -35,7 +35,10 @@
     null,
   );
   const selectedCount = $derived(
-    gameset.cards.filter((card) => selectedCards.has(card)).length,
+    gameset.cards.reduce(
+      (count, card) => count + Number(selectedCards.has(card)),
+      0,
+    ),
   );
   const displayedCards = $derived.by(() => {
     if (!sort) return gameset.cards;

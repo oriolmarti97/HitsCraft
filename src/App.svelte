@@ -64,7 +64,7 @@
     readonly name: string | null;
     readonly catalog: Catalog;
   } | null>(null);
-  const selectedCards = new SvelteSet<Card>();
+  let selectedCards = $state.raw(new SvelteSet<Card>());
   let reviewedRows = $state.raw<readonly ReviewRow[]>([]);
   const reviewRows = $derived(
     reviewedRows.filter((row) => selectedCards.has(row.source)),
@@ -308,13 +308,14 @@
   }
 
   function updateSelection(cards: readonly Card[], checked: boolean) {
+    // Publish a batch once, keeping per-card reactivity for individual toggles.
+    const selection =
+      cards.length === 1 ? selectedCards : new SvelteSet(selectedCards);
     for (const card of cards) {
-      if (checked) {
-        selectedCards.add(card);
-      } else {
-        selectedCards.delete(card);
-      }
+      if (checked) selection.add(card);
+      else selection.delete(card);
     }
+    selectedCards = selection;
   }
 
   function reviewSelection() {
@@ -360,7 +361,7 @@
 
   function openCatalog(name: string | null, catalog: Catalog) {
     loaded = { name, catalog };
-    selectedCards.clear();
+    selectedCards = new SvelteSet();
     reviewedRows = [];
     exportCards = [];
     previewIndex = 0;
