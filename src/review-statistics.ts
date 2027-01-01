@@ -44,26 +44,43 @@ const fields = [
   },
 ] as const;
 
-function summarize(rows: readonly StatisticsRow[]) {
-  if (!rows.length) return [];
+interface LengthTotals {
+  min: number;
+  max: number;
+  total: number;
+}
 
-  return fields.map(({ key, label, value }) => {
-    const lengths = rows.map((row) => Array.from(value(row)).length);
-    const total = lengths.reduce((sum, length) => sum + length, 0);
-
-    return {
-      key,
-      label,
-      min: lengths.reduce((a, b) => Math.min(a, b)),
-      max: lengths.reduce((a, b) => Math.max(a, b)),
-      average: total / rows.length,
-    };
-  });
+function record(totals: LengthTotals, length: number) {
+  totals.min = Math.min(totals.min, length);
+  totals.max = Math.max(totals.max, length);
+  totals.total += length;
 }
 
 export function fieldLengths(rows: readonly StatisticsRow[]) {
-  return {
-    all: summarize(rows),
-    included: summarize(rows.filter((row) => row.included)),
-  };
+  const includedCount = rows.reduce((count, row) => count + Number(row.included), 0);
+  const fieldsWithTotals = fields.map(({ key, label, value }) => {
+    const all = { min: Infinity, max: 0, total: 0 };
+    const included = { ...all };
+
+    for (const row of rows) {
+      const length = Array.from(value(row)).length;
+      record(all, length);
+      if (row.included) record(included, length);
+    }
+
+    return { key, label, all, included };
+  });
+
+  function summarize(group: 'all' | 'included', count: number) {
+    if (count === 0) return [];
+    return fieldsWithTotals.map(({ key, label, [group]: { min, max, total } }) => ({
+      key,
+      label,
+      min,
+      max,
+      average: total / count,
+    }));
+  }
+
+  return { all: summarize('all', rows.length), included: summarize('included', includedCount) };
 }

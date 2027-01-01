@@ -40,6 +40,10 @@
       sources: readonly Card[];
     }[]
   >([]);
+  let statisticsOpen = $state(false);
+  const averageFormatter = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 2,
+  });
   const statistics = $derived(fieldLengths(rows));
   const duplicates = $derived(findDuplicates(rows));
   const duplicateSources = $derived(
@@ -129,42 +133,42 @@
   </button>
 </div>
 
-<details class="duplicate-report">
+<details class="duplicate-report" bind:open={statisticsOpen}>
   <summary>{messages.review.statisticsTitle}</summary>
-  <p>{messages.review.statisticsHelp}</p>
-  {#each [{ title: messages.review.allRows, values: statistics.all }, { title: messages.review.includedRows, values: statistics.included }] as group (group.title)}
-    <h4>{group.title}</h4>
-    {#if group.values.length}
-      <div class="table-scroll">
-        <table aria-label={group.title}>
-          <thead>
-            <tr>
-              <th scope="col">{messages.review.field}</th><th scope="col">
-                {messages.review.minimum}
-              </th><th scope="col">{messages.review.maximum}</th><th
-                scope="col"
-              >
-                {messages.review.average}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each group.values as field (field.key)}
+  {#if statisticsOpen}
+    <p>{messages.review.statisticsHelp}</p>
+    {#each [{ title: messages.review.allRows, values: statistics.all }, { title: messages.review.includedRows, values: statistics.included }] as group (group.title)}
+      <h4>{group.title}</h4>
+      {#if group.values.length}
+        <div class="table-scroll">
+          <table aria-label={group.title}>
+            <thead>
               <tr>
-                <th scope="row">{field.label}</th><td>{field.min}</td><td>
-                  {field.max}
-                </td><td>
-                  {new Intl.NumberFormat(locale, {
-                    maximumFractionDigits: 2,
-                  }).format(field.average)}
-                </td>
+                <th scope="col">{messages.review.field}</th><th scope="col">
+                  {messages.review.minimum}
+                </th><th scope="col">{messages.review.maximum}</th><th
+                  scope="col"
+                >
+                  {messages.review.average}
+                </th>
               </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    {:else}<p>{messages.review.noRows}</p>{/if}
-  {/each}
+            </thead>
+            <tbody>
+              {#each group.values as field (field.key)}
+                <tr>
+                  <th scope="row">{field.label}</th><td>{field.min}</td><td>
+                    {field.max}
+                  </td><td>
+                    {averageFormatter.format(field.average)}
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {:else}<p>{messages.review.noRows}</p>{/if}
+    {/each}
+  {/if}
 </details>
 
 {#if showDuplicates}
