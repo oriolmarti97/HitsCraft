@@ -5,7 +5,7 @@
 
   export interface ReviewRow {
     readonly source: Card;
-    readonly gameset: Gameset;
+    readonly gameset: Pick<Gameset, 'name' | 'sku'>;
     readonly card: Card;
     readonly included: boolean;
   }
@@ -27,19 +27,15 @@
   }: {
     rows: readonly ReviewRow[];
     onEdit: (source: Card, field: EditableField, value: string) => void;
-    onInclude: (source: Card, included: boolean) => void;
+    onInclude: (sources: Iterable<Card>, included: boolean) => void;
     onExport: (cards: readonly PrintableCard[]) => void;
   } = $props();
 
   let showDuplicates = $state(false);
   let duplicatePage = $state(1);
-  let reviewedGroups = $state.raw<
-    readonly {
-      criterion: 'spotify' | 'song';
-      label: string;
-      sources: readonly Card[];
-    }[]
-  >([]);
+  let reviewedGroups = $state.raw<ReturnType<typeof findDuplicates<ReviewRow>>>(
+    [],
+  );
   let statisticsOpen = $state(false);
   const averageFormatter = new Intl.NumberFormat(locale, {
     maximumFractionDigits: 2,
@@ -92,6 +88,10 @@
     });
   });
 
+  const positions = $derived(
+    new Map(displayedRows.map((row, index) => [row.source, index + 1])),
+  );
+
   function sortBy(column: SortColumn) {
     sort = {
       column,
@@ -120,11 +120,7 @@
     type="button"
     class="detect-button"
     onclick={() => {
-      reviewedGroups = duplicates.map((group) => ({
-        criterion: group.criterion,
-        label: group.label,
-        sources: group.rows.map((row) => row.source),
-      }));
+      reviewedGroups = duplicates;
       duplicatePage = 1;
       showDuplicates = true;
     }}
@@ -192,7 +188,7 @@
                 group.rows.slice(1).map((row) => row.source),
               ),
             );
-            for (const source of sources) onInclude(source, false);
+            onInclude(sources, false);
           }}
         >
           {messages.duplicates.deselect}
@@ -214,26 +210,23 @@
             : messages.duplicates.bySong}: <code>{group.label}</code>
         </p>
         {#if group.criterion === 'song'}
-          {@const groupRows = rows.filter((row) =>
-            group.sources.includes(row.source),
-          )}
-          {@const match = classifySongMatch(groupRows)}
+          {@const match = classifySongMatch(group.rows)}
           <p>
             {match === 'complete'
               ? messages.duplicates.complete
               : messages.duplicates.partial}
           </p>
         {/if}
-        {#each rows.filter( (row) => group.sources.includes(row.source) ) as row (row.source)}
+        {#each group.rows as row (row.source)}
           <label class="duplicate-row">
             <input
               type="checkbox"
               checked={row.included}
               onchange={(event) =>
-                onInclude(row.source, event.currentTarget.checked)}
+                onInclude([row.source], event.currentTarget.checked)}
             />
             {messages.duplicates.row(
-              displayedRows.indexOf(row) + 1,
+              positions.get(row.source) ?? 0,
               row.card.song,
               row.gameset.name,
               row.gameset.sku,
@@ -281,7 +274,7 @@
       {#each displayedRows as row, index (row.source)}
         {@const trackUrl = spotifyTrackUrl(row.card.spotifyId)}
         {@const isDuplicate =
-          showDuplicates && row.included && duplicateSources.has(row.source)}
+          showDuplicates && duplicateSources.has(row.source)}
         <tr class:duplicate={isDuplicate}>
           <td>
             <input
@@ -290,7 +283,7 @@
               aria-label={messages.review.includeLabel(row.card.number)}
               aria-describedby={`review-collection-${index}`}
               onchange={(event) =>
-                onInclude(row.source, event.currentTarget.checked)}
+                onInclude([row.source], event.currentTarget.checked)}
             />
           </td>
           <td class="collection" id={`review-collection-${index}`}>

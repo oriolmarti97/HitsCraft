@@ -65,10 +65,25 @@
     readonly catalog: Catalog;
   } | null>(null);
   let selectedCards = $state.raw(new SvelteSet<Card>());
-  let reviewedRows = $state.raw<readonly ReviewRow[]>([]);
-  const reviewRows = $derived(
-    reviewedRows.filter((row) => selectedCards.has(row.source)),
-  );
+  let excludedCards = $state.raw(new SvelteSet<Card>());
+
+  class EditableReviewRow implements ReviewRow {
+    readonly source: Card;
+    readonly gameset: ReviewRow['gameset'];
+    card: Card;
+    get included() {
+      return !excludedCards.has(this.source);
+    }
+
+    constructor(source: Card, gameset: ReviewRow['gameset']) {
+      this.source = source;
+      this.gameset = gameset;
+      this.card = $state.raw(source);
+    }
+  }
+
+  const reviewedByCard = new WeakMap<Card, EditableReviewRow>();
+  let reviewRows = $state.raw<readonly ReviewRow[]>([]);
   let exportCards = $state.raw<readonly PrintableCard[]>([]);
   let gameName = $state('');
   let qrLocale = $state(defaultQrLocale);
@@ -319,38 +334,36 @@
   }
 
   function reviewSelection() {
-    const previousRows = new Map(reviewedRows.map((row) => [row.source, row]));
-    reviewedRows =
-      loaded?.catalog.gamesets.flatMap((gameset) =>
-        gameset.cards
-          .filter((card) => selectedCards.has(card) || previousRows.has(card))
-          .map((card) => {
-            const previous = previousRows.get(card);
-            return previous
-              ? { ...previous, gameset }
-              : {
-                  source: card,
-                  gameset,
-                  card: { ...card },
-                  included: true,
-                };
-          }),
-      ) ?? [];
+    const rows: ReviewRow[] = [];
+    for (const gameset of loaded?.catalog.gamesets ?? []) {
+      const collection = { name: gameset.name, sku: gameset.sku };
+      for (const card of gameset.cards) {
+        if (!selectedCards.has(card)) continue;
+        let row = reviewedByCard.get(card);
+        if (!row) {
+          row = new EditableReviewRow(card, collection);
+          reviewedByCard.set(card, row);
+        }
+        rows.push(row);
+      }
+    }
+    reviewRows = rows;
     void showScreen('review');
   }
 
   function editReviewCard(source: Card, field: EditableField, value: string) {
-    reviewedRows = reviewedRows.map((row) =>
-      row.source === source
-        ? { ...row, card: { ...row.card, [field]: value } }
-        : row,
-    );
+    const row = reviewedByCard.get(source);
+    if (row) row.card = { ...row.card, [field]: value };
   }
 
-  function includeReviewCard(source: Card, included: boolean) {
-    reviewedRows = reviewedRows.map((row) =>
-      row.source === source ? { ...row, included } : row,
-    );
+  function includeReviewCards(sources: Iterable<Card>, included: boolean) {
+    // Publish a single change even when thousands of duplicates are removed.
+    const next = new SvelteSet(excludedCards);
+    for (const source of sources) {
+      if (included) next.delete(source);
+      else next.add(source);
+    }
+    excludedCards = next;
   }
 
   function configureExport(cards: readonly PrintableCard[]) {
@@ -362,7 +375,8 @@
   function openCatalog(name: string | null, catalog: Catalog) {
     loaded = { name, catalog };
     selectedCards = new SvelteSet();
-    reviewedRows = [];
+    excludedCards = new SvelteSet();
+    reviewRows = [];
     exportCards = [];
     previewIndex = 0;
     gameName = '';
@@ -686,7 +700,7 @@
       <ReviewTable
         rows={reviewRows}
         onEdit={editReviewCard}
-        onInclude={includeReviewCard}
+        onInclude={includeReviewCards}
         onExport={configureExport}
       />
     </section>

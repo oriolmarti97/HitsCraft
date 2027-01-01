@@ -203,6 +203,12 @@ test('reviews song title matches and synchronizes inclusion', async ({ page }) =
   await expect(report.getByRole('status')).toHaveText('2 duplicate groups found among included cards.');
   await expect(report.getByText('Match by song title:')).toBeVisible();
   await expect(report.getByText('Complete match (song, artist and year)')).toBeVisible();
+  const artist = review.getByRole('textbox', { name: 'Artist, card 002' });
+  await artist.fill('Changed artist');
+  await expect(report.getByText('Partial match (song title only)')).toBeVisible();
+  await expect(report.getByText(/Changed artist.*2000/)).toBeVisible();
+  await artist.fill('artist');
+  await expect(report.getByText('Complete match (song, artist and year)')).toBeVisible();
   await report.getByRole('checkbox', { name: /Card 002/ }).uncheck();
   await expect(review.getByRole('checkbox', { name: 'Include card 002' })).not.toBeChecked();
   await report.getByRole('button', { name: 'Next page' }).click();
