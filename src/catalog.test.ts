@@ -50,6 +50,16 @@ describe('parseCatalog', () => {
     });
   });
 
+  it('preserves independent repeated identifiers, Unicode and control characters without copying extra fields', () => {
+    const data = { ...card.HitsCraftData, song: '🪩\u0000 & <歌>', author: '' };
+    const repeated = { ...card, HitsCraftData: data, ['__proto__']: { injected: true } };
+    const [first, second] = parseCatalog(catalogWithCards([repeated, repeated])).gamesets[0].cards;
+    expect(first).toEqual({ number: '00225', spotifyId: card.Spotify, ...data });
+    expect(second).toEqual(first);
+    expect(second).not.toBe(first);
+    expect(first).not.toHaveProperty('injected');
+  });
+
   it('rejects a card that only provides flat song details', () => {
     const input = catalogWithCards([
       {
