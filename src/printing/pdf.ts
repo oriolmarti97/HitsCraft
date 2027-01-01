@@ -195,5 +195,9 @@ export async function generateCardPdf(
   signal?.throwIfAborted();
   const bytes = await document.save();
   signal?.throwIfAborted();
-  return new Uint8Array(bytes);
+  // pdf-lib returns an ordinary buffer. Keep the Blob-compatible view without
+  // copying the full document, falling back only for shared storage.
+  return bytes.buffer instanceof ArrayBuffer
+    ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    : new Uint8Array(bytes);
 }

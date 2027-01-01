@@ -62,8 +62,11 @@ export async function renderCardFaceForPdf(
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvas rendering is unavailable');
 
-  const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;
-  const rgb = new Uint8Array(canvas.width * canvas.height * 3);
+  const { width, height } = canvas;
+  const rgba = context.getImageData(0, 0, width, height).data;
+  canvas.width = 0;
+  // Pack RGB into the same allocation. Writes never overtake unread RGBA bytes.
+  const rgb = new Uint8Array(rgba.buffer, rgba.byteOffset, width * height * 3);
 
   for (let source = 0, target = 0; source < rgba.length; source += 4) {
     rgb[target++] = rgba[source];
@@ -73,5 +76,5 @@ export async function renderCardFaceForPdf(
 
   const stream = new Blob([rgb]).stream().pipeThrough(compression, { signal });
   const data = new Uint8Array(await new Response(stream).arrayBuffer());
-  return { kind: 'rgb', data, width: canvas.width, height: canvas.height };
+  return { kind: 'rgb', data, width, height };
 }
