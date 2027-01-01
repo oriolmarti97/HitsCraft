@@ -333,6 +333,21 @@ test('supports local gradients and user-defined geometry', () => {
   expect(buildCardSvg(source, item)).toContain('url(#paint)');
 });
 
+test.each(['0 0 0x40 60', '0,,0,1,1', '0 0 1e307 60', '0 0 1e-100 10'])(
+  'rejects viewBox %s when the SVG renderer sees no usable dimensions',
+  (viewBox) => {
+    const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"/>`;
+    expect(() => validateTemplate(source, item)).toThrow(new SvgTemplateError('invalidSvg'));
+    expect(() => buildCardSvg(source, item)).toThrow(new SvgTemplateError('invalidSvg'));
+  },
+);
+
+test('accepts fractional and scientific notation in SVG viewBox coordinates', () => {
+  expect(() =>
+    validateTemplate('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5, 0, .1, 1e2"/>', item),
+  ).not.toThrow();
+});
+
 test('rejects deep malformed formulas as template errors', () => {
   const expression = '('.repeat(20_000) + 'year';
   const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><text>{{= ${expression}}}</text></svg>`;

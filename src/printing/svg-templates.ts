@@ -60,21 +60,12 @@ function validateSvg(source: string): SVGSVGElement {
     throw new SvgTemplateError('invalidSvg');
   }
 
-  const viewBox = root
-    .getAttribute('viewBox')
-    ?.trim()
-    .split(/[\s,]+/)
-    .map(Number);
-  if (
-    !viewBox ||
-    viewBox.length !== 4 ||
-    !viewBox.every(Number.isFinite) ||
-    (viewBox[2] ?? 0) <= 0 ||
-    (viewBox[3] ?? 0) <= 0
-  ) {
+  if (!(root instanceof SVGSVGElement)) throw new SvgTemplateError('invalidSvg');
+  // Use the renderer's number grammar and precision, including underflow.
+  const { x, y, width, height } = root.viewBox.baseVal;
+  if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) {
     throw new SvgTemplateError('invalidSvg');
   }
-  if (!(root instanceof SVGSVGElement)) throw new SvgTemplateError('invalidSvg');
   return root;
 }
 
