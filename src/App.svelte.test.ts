@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import App from './App.svelte';
 import { parseCatalog } from './catalog';
@@ -177,4 +177,34 @@ test('reports whitespace-only manual identifiers and focuses the collection disc
   await number.fill(' ');
   await screen.getByRole('button', { name: 'Create card' }).click();
   await expect.element(number).toBeInvalid();
+});
+
+test('recovers from a read failure and keeps the newer catalog when an earlier read finishes late', async () => {
+  const screen = await render(App);
+  const input = screen.getByLabelText('Choose JSON file');
+  const originalRead = File.prototype.text;
+  let finishRead: (value: string) => void = () => {
+    throw new Error('The previous file was never read');
+  };
+  const read = vi.spyOn(File.prototype, 'text').mockImplementation(function (this: File) {
+    if (this.name === 'unreadable.json') return Promise.reject(new Error('Read failed'));
+    if (this.name === 'slow.json')
+      return new Promise<string>((resolve) => {
+        finishRead = resolve;
+      });
+    return originalRead.call(this);
+  });
+  try {
+    await input.upload(new File([''], 'unreadable.json'));
+    await expect.element(screen.getByRole('alert')).toHaveTextContent('The file could not be read.');
+    await input.upload(new File([''], 'slow.json'));
+    await expect.element(screen.getByRole('status')).toHaveTextContent('Reading file');
+    await input.upload(new File(['{"updated_on":0,"gamesets":[]}'], 'current.json'));
+    await expect.element(screen.getByRole('status')).toHaveTextContent('Opened current.json');
+    finishRead('{"updated_on":1,"gamesets":[]}');
+    await Promise.resolve();
+    await expect.element(screen.getByRole('status')).toHaveTextContent('Opened current.json');
+  } finally {
+    read.mockRestore();
+  }
 });

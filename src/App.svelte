@@ -358,13 +358,8 @@
     void showScreen('export');
   }
 
-  function startManual() {
-    importId += 1;
-    reading = false;
-    loaded = {
-      name: null,
-      catalog: { updatedOn: Math.floor(Date.now() / 1000), gamesets: [] },
-    };
+  function openCatalog(name: string | null, catalog: Catalog) {
+    loaded = { name, catalog };
     selectedCards.clear();
     reviewedRows = [];
     exportCards = [];
@@ -377,7 +372,16 @@
     duplexMode = defaultPrintSettings.duplexMode;
     templatePreset = defaultTemplatePreset;
     templates = defaultTemplatePreset.templates;
-    void showScreen('selection');
+    return showScreen('selection');
+  }
+
+  function startManual() {
+    importId += 1;
+    reading = false;
+    void openCatalog(null, {
+      updatedOn: Math.floor(Date.now() / 1000),
+      gamesets: [],
+    });
   }
 
   function addCollection(gameset: Gameset) {
@@ -410,24 +414,9 @@
     reading = true;
 
     try {
-      const catalog = parseCatalog(await file.text());
-
-      if (currentImport === importId) {
-        loaded = { name: file.name, catalog };
-        selectedCards.clear();
-        reviewedRows = [];
-        exportCards = [];
-        previewIndex = 0;
-        gameName = '';
-        qrLocale = defaultQrLocale;
-        qrColor = defaultQrColor;
-        cardSize = defaultPrintSettings.cardSize;
-        cardGap = defaultPrintSettings.cardGap;
-        duplexMode = defaultPrintSettings.duplexMode;
-        templatePreset = defaultTemplatePreset;
-        templates = defaultTemplatePreset.templates;
-        await showScreen('selection');
-      }
+      const text = await file.text();
+      if (currentImport !== importId) return;
+      await openCatalog(file.name, parseCatalog(text));
     } catch (problem) {
       if (currentImport === importId) {
         if (problem instanceof CatalogFormatError) {
