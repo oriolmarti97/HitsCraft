@@ -140,3 +140,41 @@ test('preserves selection after a failed import and clears it after a successful
   await expect.element(screen.getByRole('status')).toHaveTextContent('replacement.json');
   await expect.element(card).not.toBeChecked();
 });
+
+test('keeps the active sort and keyboard focus when adding a card to a sorted collection', async () => {
+  const screen = await render(App);
+  const example = screen.getByRole('region', { name: 'JSON format' }).element().querySelector('pre code')?.textContent;
+  await screen.getByLabelText('Choose JSON file').upload(new File([example ?? ''], 'songs.json'));
+  const table = screen.getByRole('table', { name: 'Example Collection' });
+  await table.getByRole('button', { name: 'Song', exact: true }).click();
+  const add = screen.getByText('Add card', { exact: true });
+  await add.click();
+  await screen.getByRole('textbox', { name: 'Card number', exact: true }).fill('002');
+  await screen.getByRole('textbox', { name: 'Song', exact: true }).fill('A new song');
+  await screen.getByRole('button', { name: 'Create card' }).click();
+  await expect
+    .element(table.getByRole('columnheader', { name: 'Song', exact: true }))
+    .toHaveAttribute('aria-sort', 'ascending');
+  await expect.element(table.getByRole('row').nth(1)).toHaveTextContent('A new song');
+  await expect.element(add).toHaveFocus();
+});
+
+test('reports whitespace-only manual identifiers and focuses the collection disclosure after creation', async () => {
+  const screen = await render(App);
+  await screen.getByRole('button', { name: 'Start without a file' }).click();
+  const add = screen.getByText('Add collection', { exact: true });
+  await add.click();
+  await screen.getByRole('textbox', { name: 'Collection name' }).fill('My songs');
+  const sku = screen.getByRole('textbox', { name: 'SKU' });
+  await sku.fill('   ');
+  await screen.getByRole('button', { name: 'Create collection' }).click();
+  await expect.element(sku).toBeInvalid();
+  await sku.fill('set\u2028one');
+  await screen.getByRole('button', { name: 'Create collection' }).click();
+  await expect.element(add).toHaveFocus();
+  await screen.getByText('Add card', { exact: true }).click();
+  const number = screen.getByRole('textbox', { name: 'Card number' });
+  await number.fill(' ');
+  await screen.getByRole('button', { name: 'Create card' }).click();
+  await expect.element(number).toBeInvalid();
+});

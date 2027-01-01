@@ -772,7 +772,8 @@
         </label>
       {/if}
 
-      {#each loaded.catalog.gamesets as gameset (gameset)}
+      <!-- Collection slots are stable throughout this screen: collections can only be appended. -->
+      {#each loaded.catalog.gamesets as gameset, index (index)}
         <GamesetTable
           {gameset}
           {selectedCards}

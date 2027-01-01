@@ -8,10 +8,11 @@
   let author = $state('');
   let year = $state('');
   let open = $state(false);
+  let summary: HTMLElement;
 </script>
 
 <details bind:open>
-  <summary>{messages.manual.addCard}</summary>
+  <summary bind:this={summary}>{messages.manual.addCard}</summary>
   {#if open}<form
       onsubmit={(event) => {
         event.preventDefault();
@@ -29,10 +30,15 @@
         author = '';
         year = '';
         open = false;
+        summary.focus();
       }}
     >
       <label>
-        {messages.gameset.number}<input bind:value={number} required />
+        {messages.gameset.number}<input
+          bind:value={number}
+          required
+          pattern="\s*\S[\s\S]*"
+        />
       </label>
       <p>{messages.manual.numberHelp}</p>
       <label>{messages.gameset.spotify}<input bind:value={spotifyId} /></label>

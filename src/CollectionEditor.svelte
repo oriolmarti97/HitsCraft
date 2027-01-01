@@ -7,10 +7,11 @@
   let sku = $state('');
   let language = $state('');
   let open = $state(false);
+  let summary: HTMLElement;
 </script>
 
 <details bind:open>
-  <summary>{messages.manual.addCollection}</summary>
+  <summary bind:this={summary}>{messages.manual.addCollection}</summary>
   {#if open}<form
       onsubmit={(event) => {
         event.preventDefault();
@@ -25,12 +26,23 @@
         sku = '';
         language = '';
         open = false;
+        summary.focus();
       }}
     >
       <label>
-        {messages.manual.collectionName}<input bind:value={name} required />
+        {messages.manual.collectionName}<input
+          bind:value={name}
+          required
+          pattern="\s*\S[\s\S]*"
+        />
       </label>
-      <label>{messages.gameset.sku}<input bind:value={sku} required /></label>
+      <label>
+        {messages.gameset.sku}<input
+          bind:value={sku}
+          required
+          pattern="\s*\S[\s\S]*"
+        />
+      </label>
       <p>{messages.manual.skuHelp}</p>
       <label>{messages.gameset.language}<input bind:value={language} /></label>
       <button type="submit">{messages.manual.createCollection}</button>
