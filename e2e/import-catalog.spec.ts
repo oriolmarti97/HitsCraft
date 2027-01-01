@@ -186,22 +186,19 @@ test('imports a local catalog and selects cards across gamesets', async ({ page 
   await expect(newReligion).not.toBeChecked();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const lineCounts = await temazos
-    .getByRole('columnheader')
-    .or(temazos.getByRole('cell', { name: '2025', exact: true }))
-    .or(
-      temazos.getByRole('cell', {
-        name: '7e4zDInS6tA2jwzphvs2Ay',
-        exact: true,
-      }),
-    )
-    .evaluateAll((cells) =>
-      cells.map((cell) => {
-        const range = document.createRange();
-        range.selectNodeContents(cell.querySelector('button > span, code') ?? cell);
-        return range.getClientRects().length;
-      }),
+  // Measure in one table evaluation. A union of role locators crashes Playwright Firefox here.
+  const lineCounts = await temazos.evaluate((table) => {
+    const headers = Array.from(table.querySelectorAll('thead button > span:first-child'));
+    const cells = Array.from(table.querySelectorAll('td')).filter((cell) =>
+      ['2025', '7e4zDInS6tA2jwzphvs2Ay'].includes(cell.textContent.trim()),
     );
+    if (headers.length !== 6 || cells.length !== 2) throw new Error('Missing layout samples');
+    return [...headers, ...cells].map((cell) => {
+      const range = document.createRange();
+      range.selectNodeContents(cell.querySelector('code') ?? cell);
+      return range.getClientRects().length;
+    });
+  });
   expect(lineCounts).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
 
   await expect

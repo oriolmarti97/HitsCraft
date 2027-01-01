@@ -43,6 +43,8 @@ npm test
 npm run test:e2e
 ```
 
+To exercise the same production workflows on additional browser engines, run `npx playwright install firefox webkit` and `npm run test:e2e -- --browser=all`.
+
 See [TODO.md](TODO.md) for contribution ideas and [AGENTS.md](AGENTS.md) for project conventions. The application also includes help for the import format and template editing.
 
 ## License
