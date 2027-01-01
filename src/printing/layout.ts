@@ -42,7 +42,7 @@ export function createPrintLayout(cardSize: number | undefined, cardGap: number 
   if (
     cardSize === undefined ||
     !Number.isFinite(cardSize) ||
-    cardSize <= 0 ||
+    paperHeight + cardSize <= paperHeight ||
     cardSize > paperWidth - margin * 2 ||
     cardGap === undefined ||
     !Number.isFinite(cardGap) ||
@@ -51,8 +51,13 @@ export function createPrintLayout(cardSize: number | undefined, cardGap: number 
   )
     return null;
 
-  const columns = 1 + Math.floor((paperWidth - margin * 2 - cardSize) / (cardSize + cardGap));
-  const rows = 1 + Math.floor((paperHeight - margin * 2 - cardSize) / (cardSize + cardGap));
+  const capacity = (length: number) => {
+    const remaining = (length - margin * 2 - cardSize) / (cardSize + cardGap);
+    // Decimal dimensions can leave an exact fit a few rounding errors below an integer.
+    return 1 + Math.floor(remaining + 4 * Number.EPSILON * remaining);
+  };
+  const columns = capacity(paperWidth);
+  const rows = capacity(paperHeight);
   const cardsPerSheet = columns * rows;
   if (!Number.isSafeInteger(cardsPerSheet) || cardsPerSheet < 1) return null;
   return {

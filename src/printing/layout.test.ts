@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardPosition, createPrintLayout, hitsterCardUrl, millimetersToPoints } from './layout';
+import { cardPosition, cardRasterSize, createPrintLayout, hitsterCardUrl, millimetersToPoints } from './layout';
 
 describe('print layout', () => {
   it.each([45.5, 50, 60, 70, 95, 190])('aligns both duplex modes for %s mm cards', (size) => {
@@ -44,6 +44,31 @@ describe('print layout', () => {
     expect(createPrintLayout(50)?.cardsPerSheet).toBe(15);
     expect(createPrintLayout(70)?.cardsPerSheet).toBe(6);
     expect(createPrintLayout(190)?.cardsPerSheet).toBe(1);
+  });
+
+  it('matches integer tenths of a millimeter at exact and near-exact grid boundaries', () => {
+    for (const [axis, available] of [
+      ['columns', 1900],
+      ['rows', 2770],
+    ] as const) {
+      for (let count = 2; count <= 12; count++) {
+        for (let gap = 0; gap <= 100; gap++) {
+          const size = (available - (count - 1) * gap) / count;
+          if (!Number.isInteger(size)) continue;
+          expect(createPrintLayout(size / 10, gap / 10)?.[axis]).toBe(count);
+          expect(createPrintLayout(size / 10 + 1e-8, gap / 10)?.[axis]).toBe(count - 1);
+        }
+      }
+    }
+  });
+
+  it('rejects sizes whose edges collapse even when spacing keeps the grid count finite', () => {
+    expect(createPrintLayout(1e-100, 1)).toBeNull();
+    expect(createPrintLayout(60, Number.MAX_VALUE)?.cardsPerSheet).toBe(1);
+  });
+
+  it('rounds up to at least 300 dpi for A4 card sizes', () => {
+    expect([25.4, 60, 94.9, 190].map(cardRasterSize)).toEqual([300, 709, 1121, 2245]);
   });
 
   it.each(['long-edge', 'short-edge'] as const)('spaces and aligns cards for %s printing', (mode) => {
