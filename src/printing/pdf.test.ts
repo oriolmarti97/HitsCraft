@@ -225,6 +225,19 @@ test('does not start rendering when already aborted', async () => {
   expect(renderCardFaceForPdf).not.toHaveBeenCalled();
 });
 
+test('discards the completed bytes if cancellation occurs during serialization', async () => {
+  const controller = new AbortController();
+  const save = PDFDocument.prototype.save;
+  vi.spyOn(PDFDocument.prototype, 'save').mockImplementationOnce(async function (this: PDFDocument) {
+    const bytes = await save.call(this);
+    controller.abort();
+    return bytes;
+  });
+  await expect(generateCardPdf(cards, undefined, undefined, controller.signal)).rejects.toMatchObject({
+    name: 'AbortError',
+  });
+});
+
 test.each([1, 2, 3])('stops after rendering face %i when cancelled and never saves a partial PDF', async (cancelAt) => {
   const controller = new AbortController();
   const save = vi.spyOn(PDFDocument.prototype, 'save');

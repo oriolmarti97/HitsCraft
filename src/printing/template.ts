@@ -6,11 +6,14 @@ async function renderCardCanvas(
   item: PrintableCard,
   template: string,
   cardSize = defaultPrintSettings.cardSize,
+  signal?: AbortSignal,
 ): Promise<HTMLCanvasElement> {
+  signal?.throwIfAborted();
   const svg = buildCardSvg(template, item, cardSize);
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await image.decode();
+  signal?.throwIfAborted();
 
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = cardRasterSize(cardSize);
@@ -41,8 +44,9 @@ export async function renderCardFaceForPdf(
   item: PrintableCard,
   template: string,
   cardSize = defaultPrintSettings.cardSize,
+  signal?: AbortSignal,
 ): Promise<PdfCardFace> {
-  const canvas = await renderCardCanvas(item, template, cardSize);
+  const canvas = await renderCardCanvas(item, template, cardSize, signal);
 
   // Older browsers can retain the original PNG export path.
   if (typeof CompressionStream === 'undefined' || typeof Blob.prototype.stream !== 'function')
@@ -67,7 +71,7 @@ export async function renderCardFaceForPdf(
     rgb[target++] = rgba[source + 2];
   }
 
-  const stream = new Blob([rgb]).stream().pipeThrough(compression);
+  const stream = new Blob([rgb]).stream().pipeThrough(compression, { signal });
   const data = new Uint8Array(await new Response(stream).arrayBuffer());
   return { kind: 'rgb', data, width: canvas.width, height: canvas.height };
 }

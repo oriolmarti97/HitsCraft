@@ -78,7 +78,7 @@ async function embedCardFace(
 ) {
   try {
     signal?.throwIfAborted();
-    const faceData = await renderCardFaceForPdf(item, templates[face], cardSize);
+    const faceData = await renderCardFaceForPdf(item, templates[face], cardSize, signal);
     signal?.throwIfAborted();
 
     if (faceData.kind === 'rgb') {

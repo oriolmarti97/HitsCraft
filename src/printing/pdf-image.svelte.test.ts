@@ -39,7 +39,22 @@ async function pngPixels(data: string): Promise<ImageData> {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+test('cancellation during image decoding skips rasterization and compression', async () => {
+  const controller = new AbortController();
+  const decode = HTMLImageElement.prototype.decode;
+  vi.spyOn(HTMLImageElement.prototype, 'decode').mockImplementationOnce(async function (this: HTMLImageElement) {
+    await decode.call(this);
+    controller.abort();
+  });
+  const draw = vi.spyOn(CanvasRenderingContext2D.prototype, 'drawImage');
+  await expect(generateCardPdf([item], undefined, undefined, controller.signal)).rejects.toMatchObject({
+    name: 'AbortError',
+  });
+  expect(draw).not.toHaveBeenCalled();
 });
 
 test.each([
